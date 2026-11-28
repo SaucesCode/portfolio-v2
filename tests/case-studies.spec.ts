@@ -111,10 +111,10 @@ test.describe('Case studies: content and SEO', () => {
     });
   }
 
-  test('the sitemap lists the homepage and exactly the case studies that exist', async ({ request }) => {
+  test('the sitemap lists the homepage, the work page and exactly the case studies that exist', async ({ request }) => {
     const xml = await (await request.get('/sitemap.xml')).text();
     const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
-    expect(paths.sort()).toEqual(['/', ...caseStudies.map((p) => p.caseStudy)].sort());
+    expect(paths.sort()).toEqual(['/', '/work', ...caseStudies.map((p) => p.caseStudy)].sort());
     for (const path of paths) expect((await request.get(path)).status()).toBe(200);
     for (const project of caseStudies) {
       expect(xml).toContain(`${project.caseStudy}</loc>

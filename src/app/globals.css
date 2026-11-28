@@ -27,6 +27,23 @@
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
+  /* The other theme's palette, worn by a sheet in the inverse tone (the closing contact sheet). */
+  --inverse-wall: #1c1e21;
+  --inverse-chalk: #25282c;
+  --inverse-ink: #ecece7;
+  --inverse-graphite: #a5a9ae;
+  --inverse-rule: #3a3d42;
+  --inverse-signal: #8e97ff;
+  --inverse-signal-ink: #0e1033;
+  --inverse-signal-hover: #aab1ff;
+  --inverse-scheme: dark;
+
+  /* The drawing set: every section is a numbered sheet with a title strip and a faint grid. */
+  --sheet-strip: 2.75rem;
+  --sheet-grid-size: 1.5rem;
+  --radius-sheet: 4px;
+  --shadow-sheet: 0 1px 2px rgb(20 22 25 / 0.06), 0 18px 40px -28px rgb(20 22 25 / 0.32);
+
   color-scheme: light;
 }
 
@@ -41,8 +58,45 @@
     --signal-ink: #0e1033;
     --signal-hover: #aab1ff;
     --shadow-hang: 0 1px 2px rgb(0 0 0 / 0.3), 0 26px 56px -24px rgb(0 0 0 / 0.75);
+
+    --inverse-wall: #e3e4df;
+    --inverse-chalk: #f4f4f0;
+    --inverse-ink: #141619;
+    --inverse-graphite: #4f5358;
+    --inverse-rule: #c3c5bf;
+    --inverse-signal: #2633e8;
+    --inverse-signal-ink: #ffffff;
+    --inverse-signal-hover: #1a26c4;
+    --inverse-scheme: light;
+
+    --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.28), 0 22px 48px -28px rgb(0 0 0 / 0.8);
     color-scheme: dark;
   }
+}
+
+/*
+ * Light sheets on a slightly darker ground in light mode, dark sheets in dark mode. The sheet colours
+ * derive from the palette, so a sheet in the inverse tone recomputes them from its swapped palette.
+ */
+:root,
+[data-sheet-tone='inverse'] {
+  --sheet-ground: var(--wall);
+  --sheet-surface: var(--chalk);
+  --sheet-edge: color-mix(in srgb, var(--ink) 14%, transparent);
+  --sheet-grid: color-mix(in srgb, var(--ink) 5%, transparent);
+  --sheet-mark: var(--signal);
+}
+
+[data-sheet-tone='inverse'] {
+  --wall: var(--inverse-wall);
+  --chalk: var(--inverse-chalk);
+  --ink: var(--inverse-ink);
+  --graphite: var(--inverse-graphite);
+  --rule: var(--inverse-rule);
+  --signal: var(--inverse-signal);
+  --signal-ink: var(--inverse-signal-ink);
+  --signal-hover: var(--inverse-signal-hover);
+  color-scheme: var(--inverse-scheme);
 }
 
 @media (min-width: 1024px) {
@@ -61,6 +115,7 @@
   --color-signal-ink: var(--signal-ink);
   --color-signal-hover: var(--signal-hover);
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
   --shadow-hang: var(--shadow-hang);
   --ease-out: var(--ease-out);
   --ease-in: var(--ease-in);

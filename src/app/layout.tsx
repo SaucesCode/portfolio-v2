@@ -1,6 +1,6 @@
 import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
-import { Archivo, Newsreader, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
+import { Archivo, IBM_Plex_Mono, Newsreader, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
 import { InstantHistoryScroll } from '@/components/InstantHistoryScroll';
 import { services } from '@/data/services';
 import { site } from '@/data/site';
@@ -16,6 +16,14 @@ const archivo = Archivo({
   subsets: ['latin'],
   axes: ['wdth'],
   variable: '--font-archivo',
+  display: 'swap',
+});
+
+// The drawing set's lettering: sheet strips, spec labels and dimension lines. One weight keeps it light.
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: '500',
+  variable: '--font-plex-mono',
   display: 'swap',
 });
 
@@ -150,7 +158,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // new page opens at its top instead of scrolling there; in-page links still scroll smoothly.
     // The hero's inline script marks <html> (data-js, and an early tap) before React loads, so its
     // attributes legitimately differ from the server HTML; this applies to <html> alone, not its children.
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${archivo.variable} ${jakarta.variable} ${newsreader.variable} ${playfairLive.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${archivo.variable} ${plexMono.variable} ${jakarta.variable} ${newsreader.variable} ${playfairLive.variable}`}>
       <body>
         {children}
         <InstantHistoryScroll />

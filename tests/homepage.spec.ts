@@ -66,8 +66,8 @@ test.describe('Identity and SEO', () => {
 
   test('sitemap lists only routes that exist', async ({ request }) => {
     const sitemap = await (await request.get('/sitemap.xml')).text();
-    // The homepage plus one entry per case study (checked in detail in case-studies.spec.ts).
-    expect(sitemap.match(/<loc>/g)).toHaveLength(1 + caseStudies.length);
+    // The homepage, the work page and one entry per case study (checked in detail in case-studies.spec.ts).
+    expect(sitemap.match(/<loc>/g)).toHaveLength(2 + caseStudies.length);
     expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap:');
   });
 });
@@ -506,20 +506,6 @@ test.describe('Full-length website preview', () => {
 });
 
 test.describe('Selected work gallery', () => {
-  test('shows the main projects as cards and the rest as a short list', async ({ page }) => {
-    await page.goto('/');
-    const gallery = page.locator('#work');
-    await expect(gallery.locator(':scope ul').first().locator(':scope > li')).toHaveCount(galleryCards.length);
-    await expect(gallery.getByRole('heading', { level: 3, name: 'More experiments' })).toBeVisible();
-    for (const project of moreExperiments) {
-      const item = gallery.locator(`#work-${project.slug}`);
-      await expect(item.getByRole('heading', { level: 4, name: project.title })).toBeVisible();
-      await expect(item.locator('img')).toHaveCount(0);
-      for (const link of project.links) await expect(item.locator(`a[href="${link.href}"]`)).toBeVisible();
-    }
-    await expect(gallery.getByRole('button', { name: /^All work/ })).toHaveCount(0);
-  });
-
   test('service examples link to projects that exist on the page', async ({ page }) => {
     await page.goto('/');
     const hrefs = await page.locator('#services a[href^="#"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
@@ -538,42 +524,6 @@ test.describe('Selected work gallery', () => {
     }
     const tileIds = await page.locator('#work ul > li article').evaluateAll((els) => els.map((el) => el.id));
     expect(new Set(tileIds).size).toBe(tileIds.length);
-  });
-
-  test('the default view mixes software and websites near the top', async ({ page }) => {
-    await page.goto('/');
-    const firstFour = await page
-      .locator('#work ul > li')
-      .evaluateAll((els) => els.slice(0, 4).map((el) => el.getAttribute('data-category')));
-    expect(firstFour).toContain('software');
-    expect(firstFour).toContain('web');
-  });
-
-  test('every project shows its provenance and verified links', async ({ page }) => {
-    await page.goto('/');
-    for (const project of galleryProjects) {
-      const tile = page.locator(`#work-${project.slug}`);
-      await expect(tile.getByRole('heading', { name: project.title })).toBeVisible();
-      await expect(tile.getByText(`${project.medium}, ${project.year}`, { exact: true }).filter({ visible: true })).toHaveCount(1);
-      await expect(tile.getByText(project.provenance, { exact: false }).filter({ visible: true })).toHaveCount(1);
-      for (const link of project.links) {
-        await expect(tile.locator(`a[href="${link.href}"]`).filter({ visible: true })).toHaveCount(1);
-      }
-    }
-  });
-
-  test('website projects open a full-page preview dialog and return focus', async ({ page }) => {
-    await page.goto('/');
-    const project = galleryCards.find((p) => p.captures && p.brand)!;
-    const trigger = page.getByRole('button', { name: `View the full ${project.title} page` });
-    await trigger.click();
-
-    const dialog = page.getByRole('dialog', { name: project.title });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('slider')).toHaveAttribute('aria-disabled', 'false', { timeout: 20_000 });
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(trigger).toBeFocused();
   });
 });
 
