@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { NextCase } from '@/components/case/NextCase';
 import { SaleTrace } from '@/components/case/SaleTrace';
+import { ApplicationWalkthrough } from '@/components/ApplicationWalkthrough';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Contact } from '@/components/Contact';
 import { ExternalLink } from '@/components/ExternalLink';
@@ -109,7 +110,8 @@ const limits = [
 const sectionTitle = 'font-semiwide text-[clamp(1.75rem,1.4rem+1.2vw,2.5rem)] leading-[1.05] font-semibold tracking-[-0.025em]';
 
 export default function RowszeinCaseStudy() {
-  if (!hero) throw new Error('Rowszein’s Delight needs walkthrough screens.');
+  const tour = project.walkthrough;
+  if (!hero || !tour) throw new Error('Rowszein’s Delight needs walkthrough screens.');
 
   return (
     <>
@@ -173,6 +175,20 @@ export default function RowszeinCaseStudy() {
             </figcaption>
           </figure>
         </header>
+
+        {/* The guided tour -------------------------------------------------- */}
+        <section id="tour" aria-labelledby="tour-title" className="mx-auto mt-24 max-w-[90rem] scroll-mt-24 px-4 sm:mt-36 sm:px-6 lg:px-10">
+          <h2 id="tour-title" className={sectionTitle}>
+            Take the guided tour
+          </h2>
+          <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-graphite">
+            Step through the owner’s screens one at a time, with a note on what the code does behind each.
+          </p>
+          <h3 className="sr-only">Tour steps</h3>
+          <div className="mt-10">
+            <ApplicationWalkthrough title={project.title} steps={tour} />
+          </div>
+        </section>
 
         {/* The problem ------------------------------------------------------ */}
         <section aria-labelledby="problem-title" className="mx-auto mt-24 max-w-[90rem] px-4 sm:mt-36 sm:px-6 lg:px-10">

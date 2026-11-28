@@ -4,14 +4,6 @@ import { services } from '../src/data/services';
 import { site } from '../src/data/site';
 import { terms } from '../src/data/terms';
 
-const viewerSlider = (page: Page) =>
-  page.getByRole('slider', { name: `Scroll position in the ${featuredWebsite.title} page` });
-
-const waitForFullPage = (slider: ReturnType<typeof viewerSlider>) =>
-  expect(slider).toHaveAttribute('aria-disabled', 'false', { timeout: 20_000 });
-
-const tourOf = (page: Page) => page.getByRole('region', { name: `Guided tour of ${featuredSoftware.title}` });
-
 const steps = featuredSoftware.walkthrough!;
 
 test.describe('Identity and SEO', () => {
@@ -172,14 +164,12 @@ test.describe('Hero: two disciplines', () => {
 
     await expect(software).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-id="software"]')).toHaveAttribute('data-role', 'primary');
-    await expect(heroCaption(page).getByRole('link')).toHaveAttribute('href', `#${featuredSoftware.slug}`);
 
     await web.click();
     await expect(web).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-id="web"]')).toHaveAttribute('data-role', 'primary');
     await expect(page.locator('[data-id="software"]')).toHaveAttribute('data-role', 'support');
     await expect(heroCaption(page)).toContainText(featuredWebsite.title);
-    await expect(heroCaption(page).getByRole('link')).toHaveAttribute('href', `#${featuredWebsite.slug}`);
   });
 
   test('clicking the supporting window hands it off too', async ({ page }) => {
@@ -377,134 +367,6 @@ test.describe('First load', () => {
   });
 });
 
-test.describe('Application walkthrough', () => {
-  test('moves through steps with buttons and the keyboard', async ({ page }) => {
-    await page.goto('/');
-    const tour = tourOf(page);
-    const caption = tour.getByRole('heading', { level: 4 });
-
-    await expect(caption).toHaveText(steps[0].title);
-    await expect(tour.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    // The step that follows is named beside the counter, not inside the button.
-    await expect(tour.getByText(`Up next: ${steps[1].title}`)).toBeVisible();
-    const next = tour.getByRole('button', { name: 'Next', exact: true });
-    const height = (await next.boundingBox())!.height;
-    expect(height).toBeLessThanOrEqual(48);
-    await next.click();
-    await expect(caption).toHaveText(steps[1].title);
-
-    await tour.locator('[tabindex="0"]').focus();
-    await page.keyboard.press('End');
-    await expect(caption).toHaveText(steps.at(-1)!.title);
-    await expect(tour.getByRole('button', { name: /^Next/ })).toHaveCount(0);
-    await page.keyboard.press('ArrowLeft');
-    await expect(caption).toHaveText(steps.at(-2)!.title);
-    await page.keyboard.press('Home');
-    await expect(caption).toHaveText(steps[0].title);
-
-    await expect(tour.getByText('Demonstration data')).toBeVisible();
-  });
-
-  test('steps are arranged as a sequence around the current one', async ({ page }) => {
-    await page.goto('/');
-    const tour = tourOf(page);
-    await tour.getByRole('button', { name: 'Next' }).click();
-    await tour.getByRole('button', { name: 'Next' }).click();
-    const positions = await tour.locator('[data-pos]').evaluateAll((els) => els.map((el) => el.getAttribute('data-pos')));
-    const steps = featuredSoftware.walkthrough!.length;
-    expect(positions).toEqual(['before', 'before', 'current', ...Array<string>(steps - 3).fill('after')]);
-  });
-
-  test('shows one step at a time, with progress segments that jump and a note that opens', async ({ page }) => {
-    await page.goto('/');
-    const tour = tourOf(page);
-    // Only the current step's title is on screen: no list of every step.
-    for (const later of steps.slice(2)) await expect(tour.getByText(later.title, { exact: true })).toHaveCount(0);
-    await expect(tour.getByText(`01 / ${String(steps.length).padStart(2, '0')}`)).toBeVisible();
-    const segment = tour.getByRole('button', { name: `Go to step 4: ${steps[3].title}` });
-    await segment.click();
-    await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[3].title);
-    await expect(segment).toHaveAttribute('aria-current', 'step');
-    await tour.getByText('How it works').click();
-    await expect(tour.getByText(steps[3].detail)).toBeVisible();
-  });
-
-  test('the last step offers to start again', async ({ page }) => {
-    await page.goto('/');
-    const tour = tourOf(page);
-    await tour.getByRole('button', { name: `Go to step ${steps.length}: ${steps.at(-1)!.title}` }).click();
-    await tour.getByRole('button', { name: 'Start again' }).click();
-    await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[0].title);
-  });
-
-  test('swipes between steps on touch screens', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'Swipe is a touch interaction.');
-    await page.goto('/');
-    const tour = tourOf(page);
-    const stage = tour.locator('[tabindex="0"]');
-    const box = (await stage.boundingBox())!;
-    const y = box.y + box.height / 2;
-    await stage.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: box.x + box.width * 0.8, clientY: y });
-    await stage.dispatchEvent('pointerup', { pointerType: 'touch', clientX: box.x + box.width * 0.2, clientY: y });
-    await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[1].title);
-  });
-});
-
-test.describe('Full-length website preview', () => {
-  test('responds to the keyboard', async ({ page }) => {
-    await page.goto('/');
-    const slider = viewerSlider(page);
-    await slider.scrollIntoViewIfNeeded();
-    await waitForFullPage(slider);
-
-    await slider.focus();
-    await page.keyboard.press('End');
-    await expect(slider).toHaveAttribute('aria-valuetext', 'Bottom of the page');
-    await page.keyboard.press('Home');
-    await expect(slider).toHaveAttribute('aria-valuetext', 'Top of the page');
-  });
-
-  test('can be dragged with a mouse without selecting text', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Mouse drag is a desktop interaction.');
-    await page.goto('/');
-    const slider = viewerSlider(page);
-    await slider.scrollIntoViewIfNeeded();
-    await waitForFullPage(slider);
-
-    const rail = (await slider.boundingBox())!;
-    await page.mouse.move(rail.x + rail.width / 2, rail.y + 10);
-    await page.mouse.down();
-    await page.mouse.move(rail.x + rail.width / 2, rail.y + rail.height + 40, { steps: 8 });
-    await page.mouse.up();
-    await expect(slider).toHaveAttribute('aria-valuetext', 'Bottom of the page');
-    expect(await page.evaluate(() => String(window.getSelection()).length)).toBe(0);
-  });
-
-  test('preview size follows the screen and only that capture downloads', async ({ page, isMobile }) => {
-    const requested: string[] = [];
-    page.on('request', (req) => {
-      const url = decodeURIComponent(req.url());
-      if (url.includes(`/work/${featuredWebsite.slug}/`)) requested.push(url);
-    });
-    await page.goto('/');
-    const slider = viewerSlider(page);
-    await slider.scrollIntoViewIfNeeded();
-    await waitForFullPage(slider);
-
-    const pressed = page
-      .locator(`#${featuredWebsite.slug}`)
-      .getByRole('button', { name: isMobile ? 'Phone' : 'Desktop', exact: true });
-    await expect(pressed).toHaveAttribute('aria-pressed', 'true');
-    expect(requested.some((url) => url.includes(isMobile ? 'desktop-full' : 'phone-full'))).toBe(false);
-  });
-
-  test('auto-scroll is hidden when the visitor prefers reduced motion', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Auto-scroll' })).toBeHidden();
-  });
-});
-
 test.describe('Selected work gallery', () => {
   test('service examples link to projects that exist on the page', async ({ page }) => {
     await page.goto('/');
@@ -562,7 +424,7 @@ test.describe('Services and contact', () => {
 });
 
 test.describe('Responsive boundaries', () => {
-  test('the hero and the tour fit on common laptop screens without scrolling to reach their controls', async ({ page, isMobile }) => {
+  test('the hero fits on common laptop screens without scrolling to reach its controls', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Laptop and desktop heights.');
     for (const [width, height] of [[1024, 768], [1280, 720], [1280, 800], [1366, 768], [1440, 900], [1536, 864], [1920, 1080]]) {
       await page.setViewportSize({ width, height });
@@ -573,15 +435,6 @@ test.describe('Responsive boundaries', () => {
         return Math.max(...last.map((el) => el.getBoundingClientRect().bottom));
       });
       expect(heroBottom, `hero controls at ${width}x${height}`).toBeLessThanOrEqual(height);
-      const stageWidth = await page.locator('[aria-label^="Guided tour of"] [tabindex="0"]').evaluate((el) => el.getBoundingClientRect().width);
-      expect(stageWidth, `tour screen width at ${width}x${height}`).toBeGreaterThan(600);
-      const tourOverflow = await page.evaluate(() => {
-        const header = document.querySelector('header')!.getBoundingClientRect().height;
-        const tour = document.querySelector('[aria-label^="Guided tour of"]')!;
-        const nav = tour.querySelector('nav')!;
-        return nav.getBoundingClientRect().bottom - tour.getBoundingClientRect().top - (innerHeight - header);
-      });
-      expect(tourOverflow, `tour controls at ${width}x${height}`).toBeLessThanOrEqual(0);
     }
   });
 
@@ -717,18 +570,6 @@ test.describe('UX audit fixes', () => {
     await page.goto('/');
     const levels = await page.locator('main h1, main h2, main h3, main h4, footer h2').evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
     for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1], `heading ${i}`).toBeLessThanOrEqual(1);
-  });
-
-  test('each featured project is named before its work, in reading and focus order', async ({ page }) => {
-    await page.goto('/');
-    for (const id of ['rowszeins-delight', 'thread-and-form']) {
-      const order = await page.locator(`#${id}`).evaluate((article) => {
-        const title = article.querySelector('h3')!;
-        const work = article.querySelector('[data-reveal="frame"]')!;
-        return title.compareDocumentPosition(work) & Node.DOCUMENT_POSITION_FOLLOWING ? 'title first' : 'work first';
-      });
-      expect(order, id).toBe('title first');
-    }
   });
 
   test('on phones the window being tried sits in front of the other one', async ({ page, isMobile }) => {

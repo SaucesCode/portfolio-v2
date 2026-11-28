@@ -51,7 +51,7 @@ const artifacts: Record<Discipline, Artifact> = {
     title: featuredSoftware.title,
     medium: featuredSoftware.medium,
     shot: featuredSoftware.walkthrough?.[0].shot ?? featuredSoftware.poster,
-    href: `#${featuredSoftware.slug}`,
+    href: `${featuredSoftware.caseStudy}#tour`,
     action: 'Take the guided tour',
   },
   web: {
@@ -61,7 +61,7 @@ const artifacts: Record<Discipline, Artifact> = {
     title: featuredWebsite.title,
     medium: featuredWebsite.medium,
     shot: featuredWebsite.poster,
-    href: `#${featuredWebsite.slug}`,
+    href: `${featuredWebsite.caseStudy}#preview`,
     action: 'Preview the full site',
   },
 };

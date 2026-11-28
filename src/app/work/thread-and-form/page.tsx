@@ -4,6 +4,7 @@ import { Playfair_Display } from 'next/font/google';
 import type { CSSProperties } from 'react';
 import { NextCase } from '@/components/case/NextCase';
 import { ButtonLink } from '@/components/ButtonLink';
+import { FullLengthViewer } from '@/components/FullLengthViewer';
 import { Contact } from '@/components/Contact';
 import { ExternalLink } from '@/components/ExternalLink';
 import { Morph, morphName } from '@/components/Morph';
@@ -32,6 +33,11 @@ const playfair = Playfair_Display({
 const project = getCaseStudy('thread-and-form');
 const captures = project.captures!;
 const full = captures.desktop.full;
+
+const previewSizes = {
+  desktop: '(min-width: 1024px) 60vw, (min-width: 768px) 76vw, 80vw',
+  phone: '(min-width: 768px) 260px, 78vw',
+};
 
 const copy = {
   title: 'Thread & Form: an editorial WordPress block theme',
@@ -187,6 +193,19 @@ export default function ThreadAndFormCaseStudy() {
             </figcaption>
           </figure>
         </header>
+
+        {/* The full-length preview ----------------------------------------- */}
+        <section id="preview" aria-labelledby="preview-title" className="mx-auto mt-24 max-w-[90rem] scroll-mt-24 px-4 sm:mt-36 sm:px-6 lg:px-10">
+          <h2 id="preview-title" className={sectionTitle}>
+            The whole front page, top to bottom
+          </h2>
+          <p className="mt-4 max-w-[60ch] text-lg leading-relaxed">
+            Scroll the live demo’s front page at desktop or phone width, or let it scroll itself.
+          </p>
+          <div className="mt-10">
+            <FullLengthViewer title={project.title} captures={captures} sizes={previewSizes} />
+          </div>
+        </section>
 
         {/* Design goals ----------------------------------------------------- */}
         <section aria-labelledby="goals-title" className="mx-auto mt-24 max-w-[90rem] px-4 sm:mt-36 sm:px-6 lg:px-10">
