@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { caseStudies, featuredSoftware, featuredWebsite, getCaseStudy, isHeroProject } from '../src/data/projects';
+import { caseStudies, featuredSoftware, featuredWebsite, getCaseStudy } from '../src/data/projects';
 import { traceSteps } from '../src/data/rowszein-trace';
 import { site } from '../src/data/site';
 import { terms } from '../src/data/terms';
@@ -72,6 +72,10 @@ test.describe('Case studies: content and SEO', () => {
       for (const expected of ['Article', type, 'SoftwareSourceCode', 'BreadcrumbList', 'Person']) expect(types).toContain(expected);
       const work = graph.find((node: { '@type'?: string }) => node['@type'] === type);
       expect(work.name).toBe(project.title);
+      const crumbs = graph.find((node: { '@type'?: string }) => node['@type'] === 'BreadcrumbList');
+      expect(crumbs.itemListElement.map((item: { name: string }) => item.name)).toEqual(['Work', project.title]);
+      expect(crumbs.itemListElement[0].item).toMatch(/\/work$/);
+      expect(crumbs.itemListElement[1].item).toMatch(new RegExp(`${project.caseStudy}$`));
       const article = graph.find((node: { '@type'?: string }) => node['@type'] === 'Article');
       expect(article.datePublished).toBe(project.caseStudyDates.published);
       expect(article.dateModified).toBe(project.caseStudyDates.updated);
@@ -105,11 +109,8 @@ test.describe('Case studies: content and SEO', () => {
         'href',
         other.caseStudy,
       );
-      // Featured projects sit in the featured section; the rest live in the gallery.
-      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Work' })).toHaveAttribute(
-        'href',
-        isHeroProject(slug) ? '/#featured' : '/#work',
-      );
+      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/work');
+      await expect(page.getByRole('navigation', { name: 'Next case study' }).getByRole('link', { name: 'See all work' })).toHaveAttribute('href', '/work');
       for (const link of project.links) await expect(page.locator(`main a[href="${link.href}"]`).first()).toBeVisible();
     });
 
@@ -176,15 +177,15 @@ test.describe('Case studies: content and SEO', () => {
 });
 
 test.describe('Case studies: navigation', () => {
-  test('the homepage links to both case studies, and back and forward work', async ({ page }) => {
+  test('the homepage links to every case study, and back and forward work', async ({ page }) => {
     await page.goto('/');
-    // Featured projects carry the link on their wall label, the others on their gallery card.
+    // Each case study is a project sheet on the work sheet.
     for (const project of caseStudies) {
-      await expect(page.getByRole('link', { name: `Read the case study: ${project.title}` })).toHaveAttribute('href', project.caseStudy);
+      await expect(page.locator('#work').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
     }
 
     const first = caseStudies[0];
-    const link = page.locator(`#${first.slug}`).getByRole('link', { name: /Read the case study/ });
+    const link = page.locator(`#work a[href="${first.caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     const scrollBefore = await page.evaluate(() => scrollY);
     await link.click();
@@ -194,7 +195,7 @@ test.describe('Case studies: navigation', () => {
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator(`#${first.slug}`)).toBeInViewport();
+    await expect(link).toBeInViewport();
     // Restored at once, not scrolled down to from the top of the page.
     await page.waitForTimeout(100);
     expect(Math.abs((await page.evaluate(() => scrollY)) - scrollBefore)).toBeLessThan(40);
@@ -204,11 +205,11 @@ test.describe('Case studies: navigation', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(first.title);
   });
 
-  test('header links on a case study lead back to homepage sections', async ({ page, isMobile }) => {
+  test('header links on a case study lead to the work page and back to homepage sections', async ({ page, isMobile }) => {
     test.skip(isMobile, 'The section links are shown from tablet width up.');
     await page.goto(caseStudies[0].caseStudy);
     const nav = page.getByRole('navigation', { name: 'Primary' });
-    await expect(nav.getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/#featured');
+    await expect(nav.getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/work');
     await expect(nav.getByRole('link', { name: 'Services' })).toHaveAttribute('href', '/#services');
     await expect(nav.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#contact');
     await nav.getByRole('link', { name: 'Services' }).click();
@@ -234,7 +235,7 @@ test.describe('Case studies: navigation', () => {
   test('following a case study link moves the project frame into place', async ({ page, browserName, isMobile }) => {
     test.skip(browserName !== 'chromium' || isMobile, 'Checked where view transitions are supported, at desktop size.');
     await page.goto('/');
-    const link = page.locator(`#${caseStudies[0].slug}`).getByRole('link', { name: /Read the case study/ });
+    const link = page.locator(`#work a[href="${caseStudies[0].caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     await recordViewTransitions(page);
     await link.click();
@@ -247,7 +248,7 @@ test.describe('Case studies: navigation', () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto('/');
-    const link = page.locator(`#${caseStudies[1].slug}`).getByRole('link', { name: /Read the case study/ });
+    const link = page.locator(`#work a[href="${caseStudies[1].caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     await recordViewTransitions(page);
     await link.click();

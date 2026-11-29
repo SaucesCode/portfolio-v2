@@ -8,8 +8,8 @@ import { terms } from '@/data/terms';
  * pages. Served as /llms.txt and used as the assistant's only source, so the two never drift.
  */
 
-/** Homepage sections a visitor (or the assistant) can be taken to. */
-export const sectionIds = ['featured', 'work', 'services', 'process', 'about', 'contact'] as const;
+/** Homepage sheets (and the about part of the last one) a visitor, or the assistant, can be taken to. */
+export const sectionIds = ['work', 'services', 'process', 'about', 'contact'] as const;
 export type SectionId = (typeof sectionIds)[number];
 
 export const projectSlugs = projects.map((project) => project.slug);

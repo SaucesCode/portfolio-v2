@@ -180,7 +180,7 @@
   .hero {
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: 1.5rem;
-    min-height: min(46rem, calc(100svh - 6rem));
+    min-height: min(46rem, calc(100svh - 7.5rem));
     align-content: center;
   }
 
@@ -206,15 +206,15 @@
   }
 
   /*
-   * The main window takes the height left after the header, headline row, switch and demo buttons
-   * (about 34.5rem), so on short screens everything fits without scrolling. It never drops below half
-   * its column, and on tall screens it fills the column as before.
+   * The main window takes the height left after the header, the sheet's title strip, the headline
+   * row, switch and demo buttons (about 36rem), so on short screens everything fits without
+   * scrolling. It never drops much below half its column, and on tall screens it fills the column.
    */
   .window[data-role="primary"] {
     grid-column: 7 / span 6;
     grid-row: 2;
     justify-self: end;
-    width: max(50%, min(100%, calc((100svh - 34.5rem) * 1.6)));
+    width: max(44%, min(100%, calc((100svh - 36rem) * 1.6)));
     margin: 1.5rem 0 0;
   }
 

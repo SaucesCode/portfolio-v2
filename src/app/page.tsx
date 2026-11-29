@@ -1,15 +1,16 @@
-import { About } from '@/components/About';
-import { Contact } from '@/components/Contact';
-import { FeaturedWork } from '@/components/FeaturedWork';
+import { AboutContactSheet } from '@/components/home/AboutContactSheet';
+import { LegacyHash } from '@/components/home/LegacyHash';
+import { ProcessSheet } from '@/components/home/ProcessSheet';
+import { ServicesSheet } from '@/components/home/ServicesSheet';
+import { WorkSheet } from '@/components/home/WorkSheet';
 import { Intro } from '@/components/Intro';
-import { Services } from '@/components/Services';
+import sheetStyles from '@/components/sheet/Sheet.module.css';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SkipLink } from '@/components/SkipLink';
-import { WorkGallery } from '@/components/WorkGallery';
-import { WorkingTogether } from '@/components/WorkingTogether';
 import { categoryLabels, projects } from '@/data/projects';
 import { site } from '@/data/site';
 import { getBaseUrl } from '@/lib/seo';
+import { cn } from '@/lib/utils';
 
 const baseUrl = getBaseUrl();
 
@@ -54,22 +55,21 @@ const homeJsonLd = {
 
 export default function HomePage() {
   return (
-    <div id="top">
+    <>
       <SkipLink />
       <SiteHeader />
-      <main id="main-content">
+      <main id="main-content" className={cn(sheetStyles.sheetGround, sheetStyles.sheetSet)}>
         <Intro />
-        <FeaturedWork />
-        <WorkGallery />
-        <Services />
-        <WorkingTogether />
-        <About />
+        <WorkSheet />
+        <ServicesSheet />
+        <ProcessSheet />
+        <AboutContactSheet />
       </main>
-      <Contact />
+      <LegacyHash />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd).replace(/</g, '\\u003c') }}
       />
-    </div>
+    </>
   );
 }

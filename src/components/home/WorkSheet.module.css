@@ -1,0 +1,243 @@
+/*
+ * Project sheets. Each case study is a plate on a small stack of drawings, laid on the sheet at the
+ * hero's drafting-table angle. Pointing at one (or focusing it) lifts the plate and fans the
+ * drawings under it apart, the hero's exploded stack in miniature. Only the stack is tilted: the
+ * label underneath stays flat, so the title always reads straight.
+ */
+.plates {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.project {
+  --lift: 0rem;
+  --spread: 0.3125rem;
+  display: block;
+  border-radius: var(--radius-sheet);
+}
+
+.project:focus-visible {
+  outline-offset: 6px;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 9 / 4;
+  perspective: 1600px;
+}
+
+.stack {
+  position: relative;
+  display: block;
+  width: 64%;
+  aspect-ratio: 16 / 10;
+  transform-style: preserve-3d;
+  transform: rotateX(50deg) rotateZ(-30deg) translateZ(var(--lift));
+  transition: transform var(--dur-component) var(--ease-out);
+}
+
+.shadow,
+.under,
+.plate {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  transition:
+    transform var(--dur-component) var(--ease-out),
+    opacity var(--dur-component) var(--ease-out);
+}
+
+/* The shadow stays on the sheet while the stack lifts off it, and pales as the gap grows. */
+.shadow {
+  background: rgb(20 22 25 / 0.32);
+  filter: blur(10px);
+  transform: translateZ(calc(-1 * var(--lift) - 3 * var(--spread)));
+}
+
+.under {
+  border: 1px solid var(--sheet-edge);
+  background: var(--sheet-surface);
+}
+
+.under:nth-child(2) {
+  background: color-mix(in srgb, var(--signal) 18%, var(--sheet-surface));
+  transform: translateZ(calc(-2 * var(--spread)));
+}
+
+.under:nth-child(3) {
+  transform: translateZ(calc(-1 * var(--spread)));
+}
+
+.plate {
+  overflow: hidden;
+  border: 1px solid var(--sheet-edge);
+  background: var(--chalk);
+}
+
+.plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  align-items: baseline;
+  margin-top: 0.75rem;
+}
+
+.callout {
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+  font-variation-settings: "wdth" 112;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.title svg {
+  flex: none;
+  color: var(--signal);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+.medium {
+  grid-column: 2;
+  margin-top: 0.25rem;
+  color: var(--graphite);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .project:focus-visible {
+    --lift: 1.5rem;
+    --spread: 0.875rem;
+  }
+
+  .project:focus-visible .shadow {
+    opacity: 0.6;
+  }
+
+  .project:focus-visible .title svg {
+    transform: translateX(0.25rem);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .project:hover {
+    --lift: 1.5rem;
+    --spread: 0.875rem;
+  }
+
+  .project:hover .shadow {
+    opacity: 0.6;
+  }
+
+  .project:hover .title svg {
+    transform: translateX(0.25rem);
+  }
+}
+
+@media (hover: hover) {
+  .project:hover .title {
+    color: var(--signal);
+  }
+}
+
+/* The rest of the work: one line each, numbered on from the case studies. */
+.more {
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--rule);
+}
+
+.list {
+  display: grid;
+  margin-top: 1rem;
+  column-gap: 2rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  align-items: baseline;
+  min-height: 2.75rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.row .medium {
+  margin-top: 0.125rem;
+}
+
+.rowTitle {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur-micro) var(--ease-out);
+}
+
+.row:hover .rowTitle {
+  text-decoration-color: currentColor;
+}
+
+.row:focus-visible {
+  outline-offset: 2px;
+}
+
+@media (min-width: 480px) {
+  .plates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 2.5rem;
+  }
+
+  .stack {
+    width: 72%;
+  }
+
+  .stage {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (min-width: 768px) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .plates {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 3rem;
+  }
+
+  .more {
+    margin-top: 4.5rem;
+  }
+
+  .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

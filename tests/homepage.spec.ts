@@ -1,10 +1,32 @@
 import { expect, test, type Page } from '@playwright/test';
-import { caseStudies, featuredSoftware, featuredWebsite, galleryCards, galleryProjects, heroProjects, moreExperiments, projects } from '../src/data/projects';
+import { caseStudies, featuredSoftware, featuredWebsite, projects } from '../src/data/projects';
 import { services } from '../src/data/services';
 import { site } from '../src/data/site';
-import { terms } from '../src/data/terms';
+import { phases, terms } from '../src/data/terms';
 
-const steps = featuredSoftware.walkthrough!;
+const others = projects.filter((project) => !project.caseStudy);
+const term = (id: (typeof terms)[number]['id']) => terms.find((t) => t.id === id)!;
+
+type Rgb = [number, number, number];
+
+/** Reads a computed colour (rgb() or color(srgb)) as 0–255 channels. */
+const channels = (color: string): Rgb => {
+  const values = color.match(/[\d.]+/g)!.map(Number);
+  return (color.startsWith('color(') ? values.slice(0, 3).map((v) => v * 255) : values.slice(0, 3)) as Rgb;
+};
+
+const luminance = (color: string) => {
+  const [r, g, b] = channels(color).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 test.describe('Identity and SEO', () => {
   test('uses the full name and professional email everywhere', async ({ page }) => {
@@ -65,23 +87,13 @@ test.describe('Identity and SEO', () => {
 });
 
 test.describe('Homepage structure', () => {
-  test('working together explains how a project runs, without prices', async ({ page }) => {
+  test('the steps show the payments where they fall, without prices', async ({ page }) => {
     await page.goto('/');
-    const section = page.locator('#process');
-    await expect(section.getByRole('heading', { level: 2, name: 'Working together' })).toBeVisible();
-    for (const term of terms) await expect(section.getByRole('heading', { level: 3, name: term.title })).toBeAttached();
-    await expect(section).not.toContainText(/₱|US\$|USD/);
-    await expect(section.getByRole('link', { name: /Start a project/ })).toHaveAttribute('href', /^mailto:/);
-  });
-
-  test('working together shows the five phases of a project at a glance, in order', async ({ page }) => {
-    await page.goto('/');
-    const phases = page.locator('#process').getByRole('list', { name: 'How a project runs' }).getByRole('listitem');
-    await expect(phases).toHaveCount(5);
-    const titles = await phases.locator('[data-phase-title]').allInnerTexts();
-    expect(titles).toEqual(['Short call', 'Fixed price', 'Build', 'Launch', '30 days of fixes']);
-    await expect(phases.nth(1)).toContainText('50% to start');
-    await expect(phases.nth(3)).toContainText('50% at launch');
+    const steps = page.locator('#process').getByRole('list', { name: 'How a project runs' }).getByRole('listitem');
+    await expect(steps).toHaveCount(5);
+    await expect(steps.nth(1)).toContainText('50% to start');
+    await expect(steps.nth(3)).toContainText('50% at launch');
+    await expect(page.locator('#process')).not.toContainText(/₱|US\$|USD/);
   });
 
   test('the phases read left to right on desktop and top to bottom on phones, without sideways scrolling', async ({ page, isMobile }) => {
@@ -118,20 +130,14 @@ test.describe('Homepage structure', () => {
     await expect(page.locator('script[src$="/script.js"]:not([src*="/_next/"])')).toHaveCount(1);
   });
 
-  test('leads with the proposition, then software and website work', async ({ page }) => {
+  test('leads with the proposition, then the sheets in order', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Systems your business runs on.Websites it’s found by.');
 
     const order = await page.evaluate(() =>
-      ['intro-title', 'featured', 'work', 'services', 'process', 'about', 'contact'].map(
-        (id) => document.getElementById(id)!.getBoundingClientRect().top,
-      ),
+      ['top', 'intro-title', 'work', 'services', 'process', 'about'].map((id) => document.getElementById(id)!.getBoundingClientRect().top),
     );
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-
-    const software = await page.locator(`#${featuredSoftware.slug}`).boundingBox();
-    const website = await page.locator(`#${featuredWebsite.slug}`).boundingBox();
-    expect(software!.y).toBeLessThan(website!.y);
   });
 
   test('shows a real software screen above the fold', async ({ page }) => {
@@ -153,7 +159,7 @@ test.describe('Hero: two disciplines', () => {
   test('offers both calls to action', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('#main-content section').first();
-    await expect(hero.getByRole('link', { name: 'Explore my work' })).toHaveAttribute('href', '#featured');
+    await expect(hero.getByRole('link', { name: 'Explore my work' })).toHaveAttribute('href', '#work');
     await expect(hero.getByRole('link', { name: 'Start a project' })).toHaveAttribute('href', new RegExp(`^mailto:${site.email}`));
   });
 
@@ -293,7 +299,9 @@ test.describe('Hero: two disciplines', () => {
       page.getByRole('link', { name: 'Explore my work' }),
       page.locator('#main-content section').first().getByRole('link', { name: 'Start a project' }),
       ...((await page.getByRole('radio').all()) as ReturnType<Page['getByRole']>[]),
-      page.locator(`#work-${moreExperiments[0].slug} a`).first(),
+      page.locator(`#work a[href="${caseStudies[0].caseStudy}"]`),
+      page.locator(`#work a[href="/work#work-${others[0].slug}"]`),
+      page.getByRole('link', { name: 'All work' }),
     ];
     for (const control of controls) {
       const box = await control.boundingBox();
@@ -367,50 +375,192 @@ test.describe('First load', () => {
   });
 });
 
-test.describe('Selected work gallery', () => {
-  test('service examples link to projects that exist on the page', async ({ page }) => {
+test.describe('The homepage as a drawing set', () => {
+  const strips = [
+    ['top', /SHEET 01\W+HERO/],
+    ['work', /SHEET 02\W+WORK/],
+    ['services', /SHEET 03\W+SERVICES/],
+    ['process', /SHEET 04\W+PROCESS & FAQ/],
+    ['contact', /SHEET 05\W+ABOUT · CONTACT/],
+  ] as const;
+
+  test('the homepage is five sheets in order', async ({ page }) => {
     await page.goto('/');
-    const hrefs = await page.locator('#services a[href^="#"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
-    expect(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) await expect(page.locator(href)).toBeAttached();
+    for (const [id, text] of strips) {
+      await expect(page.locator(`#${id} > header`)).toHaveText(text, { useInnerText: true });
+    }
+    const sheets = await page.locator('#main-content > section').evaluateAll((els) => els.map((el) => el.id));
+    expect(sheets).toEqual(['top', 'work', 'services', 'process', 'contact']);
+    const order = await page.evaluate(() =>
+      ['work', 'services', 'process', 'about'].map((id) => document.getElementById(id)!.getBoundingClientRect().top),
+    );
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The about part opens the closing sheet.
+    await expect(page.locator('#contact #about')).toHaveCount(1);
+    await expect(page.locator('#featured')).toHaveCount(0);
   });
 
-  test('hero projects are not repeated in the gallery', async ({ page }) => {
+  test('the header links reach the sheets, and Work leads to the work page elsewhere', async ({ page }) => {
+    // On phones the section links are hidden, so they are read from the markup rather than by role.
+    const sectionLinks = page.locator('header nav ul a');
     await page.goto('/');
-    const heroSlugs = Object.values(heroProjects).map((p) => p.slug);
-    expect(galleryProjects.map((p) => p.slug).filter((slug) => heroSlugs.includes(slug))).toEqual([]);
-    for (const slug of heroSlugs) {
-      await expect(page.locator(`#work-${slug}`)).toHaveCount(0);
-      // Each hero project still has its own showcase section to link to.
-      await expect(page.locator(`#${slug}`)).toHaveCount(1);
+    await expect(sectionLinks).toHaveText(['Work', 'Services', 'About', 'Contact']);
+    expect(await sectionLinks.evaluateAll((links) => links.map((a) => a.getAttribute('href')))).toEqual([
+      '#work',
+      '#services',
+      '#about',
+      '#contact',
+    ]);
+    for (const path of ['/work', caseStudies[0].caseStudy]) {
+      await page.goto(path);
+      await expect(sectionLinks.first()).toHaveAttribute('href', '/work');
     }
-    const tileIds = await page.locator('#work ul > li article').evaluateAll((els) => els.map((el) => el.id));
-    expect(new Set(tileIds).size).toBe(tileIds.length);
+  });
+
+  test('Sheet 02 shows the four case studies as project sheets and the rest as a list', async ({ page }) => {
+    await page.goto('/');
+    const sheet = page.locator('#work');
+    expect(caseStudies).toHaveLength(4);
+    await expect(sheet.locator('a[href^="/work/"]')).toHaveCount(caseStudies.length);
+    for (const project of caseStudies) {
+      const link = sheet.locator(`a[href="${project.caseStudy}"]`);
+      await expect(link).toHaveCount(1);
+      await expect(link.getByRole('heading', { name: project.title })).toBeVisible();
+      await expect(link.locator('[data-plate]')).toHaveCount(1);
+    }
+    for (const project of others) {
+      const link = sheet.locator(`a[href="/work#work-${project.slug}"]`);
+      await expect(link).toHaveCount(1);
+      await expect(link).toContainText(project.title);
+    }
+    await expect(sheet.getByRole('link', { name: 'All work' })).toHaveAttribute('href', '/work');
+  });
+
+  test('project sheets lift on hover', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Hover is a pointer interaction; touch screens open the case study on tap.');
+    await page.goto('/');
+    const link = page.locator(`#work a[href="${caseStudies[0].caseStudy}"]`);
+    const plate = link.locator('[data-plate]');
+    await link.scrollIntoViewIfNeeded();
+    const rest = await plate.evaluate((el) => getComputedStyle(el).transform);
+    expect(rest).not.toBe('none');
+    await link.hover();
+    await expect.poll(() => plate.evaluate((el) => getComputedStyle(el).transform)).not.toBe(rest);
+    // Only the plate moves: the title stays flat and readable.
+    expect(await link.getByRole('heading').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+  });
+
+  test('project sheets stay put under reduced motion', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Hover is a pointer interaction.');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const link = page.locator(`#work a[href="${caseStudies[0].caseStudy}"]`);
+    const plate = link.locator('[data-plate]');
+    await link.scrollIntoViewIfNeeded();
+    const rest = await plate.evaluate((el) => getComputedStyle(el).transform);
+    await link.hover();
+    await page.waitForTimeout(400);
+    expect(await plate.evaluate((el) => getComputedStyle(el).transform)).toBe(rest);
+  });
+
+  test('a project sheet lifts when it has keyboard focus', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Keyboard navigation is checked on desktop.');
+    await page.goto('/');
+    const links = page.locator('#work a[href^="/work/"]');
+    const plate = links.nth(1).locator('[data-plate]');
+    const rest = await plate.evaluate((el) => getComputedStyle(el).transform);
+    await links.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(links.nth(1)).toBeFocused();
+    await expect.poll(() => plate.evaluate((el) => getComputedStyle(el).transform)).not.toBe(rest);
+  });
+
+  test('Sheet 03 lists the four services as a spec table, not yet links', async ({ page }) => {
+    await page.goto('/');
+    const table = page.locator('#services dl');
+    const rows = table.locator(':scope > div');
+    await expect(rows).toHaveCount(services.length);
+    for (const [index, service] of services.entries()) {
+      const row = rows.nth(index);
+      await expect(row.locator('dt')).toHaveText(service.id);
+      await expect(row.locator('dd')).toContainText(service.name);
+      await expect(row.locator('dd')).toContainText(service.description);
+    }
+    await expect(table.locator('a')).toHaveCount(0);
+  });
+
+  test('Sheet 04 shows the five steps and three answered questions', async ({ page }) => {
+    await page.goto('/');
+    const sheet = page.locator('#process');
+    const titles = await sheet.getByRole('list', { name: 'How a project runs' }).locator('[data-phase-title]').allTextContents();
+    expect(titles).toEqual(phases.map((phase) => phase.title));
+
+    const questions = sheet.getByRole('heading', { level: 3 });
+    await expect(questions).toHaveCount(3);
+    const answers = [
+      [/how long/i, term('timeline').body],
+      [/time zones/i, term('timezones').body],
+      [/after launch/i, term('after-launch').body],
+    ] as const;
+    for (const [index, [question, answer]] of answers.entries()) {
+      await expect(questions.nth(index)).toHaveText(question);
+      await expect(sheet.locator('[data-answer]').nth(index)).toHaveText(answer);
+    }
+    await expect(sheet.locator('a[href*="/process"]')).toHaveCount(0);
+  });
+
+  test('Sheet 05 holds the about text and the contact form', async ({ page }) => {
+    await page.goto('/');
+    const about = page.locator('#contact #about');
+    await expect(about.getByText('I like building software that’s actually useful to someone.', { exact: false })).toBeVisible();
+    await expect(about.getByText(site.availability)).toBeVisible();
+
+    await page.locator('#contact').getByRole('link', { name: 'Start a project' }).click();
+    await expect(page.getByRole('dialog', { name: 'Start a project' })).toBeVisible();
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`the closing sheet turns the theme over and reads clearly in ${scheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/');
+      const colours = await page.evaluate(() => {
+        const contact = document.getElementById('contact')!;
+        const css = (el: Element, prop: 'color' | 'backgroundColor') => getComputedStyle(el)[prop];
+        const texts = [
+          contact.querySelector(':scope > header')!,
+          ...contact.querySelectorAll('h2'),
+          contact.querySelector('#about p')!,
+          contact.querySelector('[data-availability]')!,
+          contact.querySelector('footer p:last-child')!,
+        ];
+        return {
+          contact: css(contact, 'backgroundColor'),
+          work: css(document.getElementById('work')!, 'backgroundColor'),
+          texts: texts.map((el) => css(el, 'color')),
+        };
+      });
+      if (scheme === 'dark') expect(luminance(colours.contact)).toBeGreaterThan(0.6);
+      else expect(luminance(colours.contact)).toBeLessThan(0.1);
+      expect(Math.abs(luminance(colours.contact) - luminance(colours.work))).toBeGreaterThan(0.5);
+      expect(colours.texts.length).toBeGreaterThanOrEqual(6);
+      for (const [index, text] of colours.texts.entries()) {
+        expect(contrast(text, colours.contact), `text ${index}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  test('old homepage anchors land in their new places', async ({ page }) => {
+    await page.goto('/#featured');
+    await expect(page).toHaveURL(/\/#work$/);
+    await expect(page.locator('#work')).toBeInViewport();
+    await page.goto(`/#${featuredSoftware.slug}`);
+    await expect(page).toHaveURL(new RegExp(`${featuredSoftware.caseStudy}#tour$`));
+    await page.goto(`/#${featuredWebsite.slug}`);
+    await expect(page).toHaveURL(new RegExp(`${featuredWebsite.caseStudy}#preview$`));
   });
 });
 
-test.describe('Services and contact', () => {
-  test('pointing at a service lights the part of the stack it covers', async ({ page }) => {
-    await page.goto('/');
-    const services = page.locator('#services');
-    const lit = () => services.locator('ol li[data-on="true"]').allTextContents();
-    await expect.poll(lit).toEqual(['Data', 'Logic', 'Interface', 'Design']);
-
-    await services.getByRole('link', { name: 'Valence Capital' }).focus();
-    await expect.poll(lit).toEqual(['Interface', 'Design']);
-    await expect(services.getByText('Websites, stores and landing pages').last()).toBeVisible();
-
-    await services.getByRole('link', { name: 'QuickAid' }).focus();
-    await expect.poll(lit).toEqual(['Data', 'Logic', 'Interface']);
-  });
-
-  test('service examples link to sections that exist', async ({ page }) => {
-    await page.goto('/');
-    const hrefs = await page.locator('#services a[href^="#"]').evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
-    expect(hrefs.length).toBe(8);
-    for (const href of hrefs) await expect(page.locator(href)).toHaveCount(1);
-  });
-
+test.describe('Contact', () => {
   test('the email address can be copied and stays a visible mail link', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'Clipboard permissions are Chromium-only in Playwright.');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -520,8 +670,8 @@ test.describe('Responsive boundaries', () => {
   test('the preview dialog is usable on a small phone', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Small-screen dialog check.');
     await page.setViewportSize({ width: 344, height: 640 });
-    await page.goto('/');
-    const project = galleryCards.find((p) => p.captures)!;
+    await page.goto('/work');
+    const project = others.find((p) => p.captures)!;
     await page.getByRole('button', { name: `View the full ${project.title} page` }).click();
     const dialog = page.getByRole('dialog', { name: project.title });
     await expect(dialog).toBeVisible();
@@ -550,13 +700,11 @@ test.describe('Without JavaScript', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('radio')).toHaveCount(2);
     await expect(page.getByRole('link', { name: 'Explore my work' })).toBeVisible();
-    for (const project of projects) {
-      await expect(page.getByRole('heading', { name: project.title }).first()).toBeAttached();
-      await expect(page.getByText(project.summary).first()).toBeAttached();
-    }
-    for (const step of steps) await expect(page.getByText(step.title).first()).toBeAttached();
-    await expect(page.getByRole('heading', { name: 'What I can build for you' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'How I work' })).toBeVisible();
+    for (const project of caseStudies) await expect(page.getByRole('heading', { name: project.title })).toBeVisible();
+    for (const project of others) await expect(page.getByRole('link', { name: project.title })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'All work' })).toBeVisible();
+    for (const service of services) await expect(page.locator('#services').getByText(service.description)).toBeVisible();
+    for (const phase of phases) await expect(page.locator('#process').getByText(phase.title, { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'About me' })).toBeVisible();
     const about = page.locator('#about');
     await expect(about.getByText('I like building software that’s actually useful to someone.', { exact: false })).toBeVisible();

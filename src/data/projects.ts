@@ -70,7 +70,7 @@ export interface Project {
   captures?: { desktop: FullLengthCapture; phone: FullLengthCapture };
   walkthrough?: WalkthroughStep[];
   brand?: BrandTheme;
-  /** How much room the gallery gives it: a full card (the default) or a line in "More experiments". */
+  /** How much room the work page gives it: a card with its poster (the default) or a line without one. */
   tier?: 'card' | 'list';
   /** Path of the project's case study page, for the projects that have one. */
   caseStudy?: string;
@@ -348,9 +348,8 @@ export const getProject = (slug: string): Project => {
 };
 
 /**
- * The one place that decides which projects lead the homepage: one piece of software and one
- * website. They own the hero and the featured showcases, so the Selected Work gallery leaves
- * them out and shows different work.
+ * The one place that decides which projects lead the homepage's hero: one piece of software and one
+ * website.
  */
 export const heroProjects = {
   software: getProject('rowszeins-delight'),
@@ -359,16 +358,6 @@ export const heroProjects = {
 
 export const featuredSoftware = heroProjects.software;
 export const featuredWebsite = heroProjects.web;
-
-const heroSlugs = new Set(Object.values(heroProjects).map((project) => project.slug));
-
-export const isHeroProject = (slug: string) => heroSlugs.has(slug);
-
-/** Projects for the homepage's Selected Work gallery: everything except the hero pair. */
-export const galleryProjects = projects.filter((project) => !isHeroProject(project.slug));
-
-export const galleryCards = galleryProjects.filter((project) => project.tier !== 'list');
-export const moreExperiments = galleryProjects.filter((project) => project.tier === 'list');
 
 export type CaseStudyProject = Project & Required<Pick<Project, 'caseStudy' | 'caseStudyDates'>>;
 

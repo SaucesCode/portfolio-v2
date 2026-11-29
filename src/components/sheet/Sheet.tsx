@@ -39,22 +39,28 @@ export function SheetStrip({ number, title, meta, href }: StripProps & { href?: 
   );
 }
 
-/** A static drawing sheet: a titled section with the strip, the grid and the registration marks. */
+/**
+ * A static drawing sheet: a titled section with the strip, the grid and the registration marks.
+ * The compact density trims the margins for content that brings its own, such as the hero.
+ */
 export function Sheet({
   id,
   number,
   title,
   meta,
   tone = 'default',
+  density = 'regular',
   children,
-}: StripProps & { id: string; tone?: 'default' | 'inverse'; children: ReactNode }) {
+}: StripProps & { id: string; tone?: 'default' | 'inverse'; density?: 'regular' | 'compact'; children: ReactNode }) {
   const titleId = `${id}-sheet-title`;
   return (
     <section id={id} aria-labelledby={titleId} data-sheet-tone={tone} className={cn(styles.sheet, styles.sheetSurface)}>
       <header className={styles.strip}>
         <StripText number={number} title={title} meta={meta} titleId={titleId} />
       </header>
-      <div className={styles.body}>{children}</div>
+      <div className={styles.body} data-density={density}>
+        {children}
+      </div>
     </section>
   );
 }

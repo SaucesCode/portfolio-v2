@@ -34,7 +34,7 @@ export function caseStudyMetadata(project: CaseStudyProject, copy: CaseCopy): Me
 
 /**
  * Structured data for a case study: the article itself, the work it describes (with its source
- * code), and the breadcrumb back to the homepage. The person is the one declared in the root layout.
+ * code), and the breadcrumb back to the work page. The person is the one declared in the root layout.
  */
 export function caseStudyJsonLd(project: CaseStudyProject, copy: CaseCopy, work: Record<string, unknown>) {
   const baseUrl = getBaseUrl();
@@ -83,7 +83,7 @@ export function caseStudyJsonLd(project: CaseStudyProject, copy: CaseCopy, work:
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Work', item: `${baseUrl}/` },
+          { '@type': 'ListItem', position: 1, name: 'Work', item: `${baseUrl}/work` },
           { '@type': 'ListItem', position: 2, name: project.title, item: url },
         ],
       },

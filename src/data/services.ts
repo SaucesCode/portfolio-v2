@@ -2,7 +2,7 @@ export interface Service {
   id: string;
   name: string;
   description: string;
-  /** Slugs of projects on the homepage that show this kind of work. */
+  /** Slugs of projects that show this kind of work. */
   examples: [string, string];
   /** The stretch of the stack this service covers, as indexes into `stackStops`. */
   span: [number, number];

@@ -142,7 +142,7 @@ export default function ThreadAndFormCaseStudy() {
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] text-graphite">
                 <li>
-                  <Link href="/#featured" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline">
+                  <Link href="/work" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline">
                     Work
                   </Link>
                 </li>

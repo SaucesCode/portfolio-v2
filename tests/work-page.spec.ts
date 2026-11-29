@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { caseStudies, galleryCards, moreExperiments, projects } from '../src/data/projects';
+import { caseStudies, projects } from '../src/data/projects';
 import { site } from '../src/data/site';
 
 /** The order the work page promises: the case studies, then everything else as the registry lists it. */
-const ordered = [...caseStudies, ...projects.filter((project) => !project.caseStudy)];
+const others = projects.filter((project) => !project.caseStudy);
+const ordered = [...caseStudies, ...others];
 
 type Node = Record<string, unknown> & { '@type'?: string; '@id'?: string };
 
@@ -121,10 +122,10 @@ test.describe('Work gallery', () => {
     await expect(cards).toHaveCount(caseStudies.length);
     for (const card of await cards.all()) await expect(card.locator('img')).toHaveCount(1);
     await expect(gallery.getByRole('heading', { level: 2, name: 'More projects' })).toBeVisible();
-    for (const project of galleryCards.filter((p) => !p.caseStudy)) {
+    for (const project of others.filter((p) => p.tier !== 'list')) {
       await expect(gallery.locator(`#work-${project.slug} img`)).toHaveCount(1);
     }
-    for (const project of moreExperiments) {
+    for (const project of others.filter((p) => p.tier === 'list')) {
       const item = gallery.locator(`#work-${project.slug}`);
       await expect(item.getByRole('heading', { level: 3, name: project.title })).toBeVisible();
       await expect(item.locator('img')).toHaveCount(0);
@@ -161,7 +162,7 @@ test.describe('Work gallery', () => {
 
   test('website projects open a full-page preview dialog and return focus', async ({ page }) => {
     await page.goto('/work');
-    const project = galleryCards.find((p) => p.captures && p.brand)!;
+    const project = others.find((p) => p.captures && p.brand)!;
     const trigger = page.getByRole('button', { name: `View the full ${project.title} page` });
     await trigger.click();
 

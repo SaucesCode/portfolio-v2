@@ -1,6 +1,6 @@
 import { ViewTransition, type ReactNode } from 'react';
 
-/** The shared name that links a project's frame on the homepage to the hero of its case study. */
+/** The shared name that links a project's sheet on the homepage to the hero of its case study. */
 export const morphName = (slug: string) => `work-${slug}`;
 
 /**

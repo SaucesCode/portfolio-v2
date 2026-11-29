@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { caseStudies, categoryLabels } from '@/data/projects';
 
-/** Leads from one case study to the next, and back to the rest of the work on the homepage. */
+/** Leads from one case study to the next, and back to the rest of the work. */
 export function NextCase({ current }: { current: string }) {
   const index = caseStudies.findIndex((project) => project.slug === current);
   const next = caseStudies[(index + 1) % caseStudies.length];
@@ -44,11 +44,11 @@ export function NextCase({ current }: { current: string }) {
         </span>
       </Link>
       <Link
-        href="/#work"
+        href="/work"
         className="mt-8 inline-flex min-h-11 items-center gap-2 font-medium text-graphite underline decoration-1 underline-offset-4 decoration-[color-mix(in_srgb,currentColor_35%,transparent)] transition-colors duration-[var(--dur-micro)] hover:text-ink hover:decoration-current"
       >
         <ArrowLeft aria-hidden size={16} />
-        See all selected work
+        See all work
       </Link>
     </nav>
   );

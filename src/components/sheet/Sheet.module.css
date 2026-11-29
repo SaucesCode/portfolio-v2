@@ -8,6 +8,19 @@
   padding: 1rem 0.75rem 0;
 }
 
+/*
+ * Sheets laid one after another on the ground, with the ground showing between them. The first
+ * starts right under the header, and on wide screens the set takes a narrower margin, so the hero
+ * keeps the room the screen gives it.
+ */
+.sheetSet {
+  padding-block: 0 1rem;
+}
+
+.sheetSet > * + * {
+  margin-top: 1rem;
+}
+
 .sheetSurface {
   position: relative;
   border: 1px solid var(--sheet-edge);
@@ -83,6 +96,10 @@ a.strip:focus-visible {
   padding: 2rem 1.25rem 3rem;
 }
 
+.body[data-density='compact'] {
+  padding: 1rem 0.75rem 1.5rem;
+}
+
 .body::before,
 .body::after {
   content: '';
@@ -137,10 +154,13 @@ a.strip:focus-visible {
   border-right-width: 1px;
 }
 
-/* Mono labels in the signal colour beside plain values; rows share one label column. */
+/*
+ * Mono labels in the signal colour beside plain values; rows share one label column. On narrow
+ * phones the label sits above its value, so the value keeps a readable width.
+ */
 .spec {
   display: grid;
-  grid-template-columns: minmax(5.5rem, max-content) 1fr;
+  grid-template-columns: 1fr;
   column-gap: 1.5rem;
 }
 
@@ -148,6 +168,7 @@ a.strip:focus-visible {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
+  row-gap: 0.25rem;
   align-items: baseline;
   padding-block: 0.75rem;
   border-top: 1px solid var(--rule);
@@ -193,9 +214,23 @@ a.strip:focus-visible {
   transform: translateX(0.25rem);
 }
 
+@media (min-width: 480px) {
+  .spec {
+    grid-template-columns: minmax(5.5rem, max-content) 1fr;
+  }
+}
+
 @media (min-width: 640px) {
   .sheetGround {
     padding: 1.5rem 1.5rem 0;
+  }
+
+  .sheetSet {
+    padding-block: 0 1.5rem;
+  }
+
+  .sheetSet > * + * {
+    margin-top: 1.5rem;
   }
 
   .strip {
@@ -206,6 +241,10 @@ a.strip:focus-visible {
 
   .body {
     padding: 3rem 2.5rem 4rem;
+  }
+
+  .body[data-density='compact'] {
+    padding: 1.25rem 1.5rem 2rem;
   }
 
   .body::before,
@@ -230,7 +269,19 @@ a.strip:focus-visible {
     padding: 2rem 2.5rem 0;
   }
 
+  .sheetSet {
+    padding: 0 1.5rem 2rem;
+  }
+
+  .sheetSet > * + * {
+    margin-top: 2rem;
+  }
+
   .body {
     padding: 4rem 4rem 5rem;
+  }
+
+  .body[data-density='compact'] {
+    padding: 0.25rem 1rem 2.5rem;
   }
 }

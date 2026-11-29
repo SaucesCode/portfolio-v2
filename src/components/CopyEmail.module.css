@@ -1,13 +1,16 @@
-/* Same capsule-and-knob language as the buttons; the copy icon is swapped for a tick on success. */
+/*
+ * Same capsule-and-knob language as the buttons; the copy icon is swapped for a tick on success.
+ * Drawn for a dark ground by default; a light ground sets --copy-fg and --copy-bg.
+ */
 .copy {
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
   min-height: 2.75rem;
   padding: 0.25rem 1.125rem 0.25rem 0.25rem;
-  border: 1.5px solid color-mix(in srgb, var(--wall) 40%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--copy-fg, var(--wall)) 40%, transparent);
   border-radius: 999px;
-  color: var(--wall);
+  color: var(--copy-fg, var(--wall));
   font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
@@ -17,7 +20,7 @@
 }
 
 .copy:hover {
-  border-color: var(--wall);
+  border-color: var(--copy-fg, var(--wall));
 }
 
 .copy:active {
@@ -31,8 +34,8 @@
   height: 2.125rem;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--wall);
-  color: var(--ink);
+  background: var(--copy-fg, var(--wall));
+  color: var(--copy-bg, var(--ink));
   transition: background-color var(--dur-component) var(--ease-out);
 }
 

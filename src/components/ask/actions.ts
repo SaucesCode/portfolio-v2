@@ -5,8 +5,7 @@ import type { AskAction } from '@/lib/ask/gemini';
 import type { SectionId } from '@/lib/site-knowledge';
 
 const sectionLabels: Record<SectionId, string> = {
-  featured: 'the featured work',
-  work: 'all projects',
+  work: 'the work',
   services: 'services',
   process: 'how working together goes',
   about: 'about James',
@@ -69,8 +68,7 @@ export function runAction(action: AskAction, onHome: boolean, push: (href: strin
       return push('/');
     case 'open_project': {
       const study = caseStudies.find((p) => p.slug === action.slug);
-      if (study) return push(study.caseStudy);
-      return onHome ? scrollTo(`work-${action.slug}`) : push(`/#work-${action.slug}`);
+      return push(study ? study.caseStudy : `/work#work-${action.slug}`);
     }
     case 'draft_inquiry':
       return openInquiry(action.summary);

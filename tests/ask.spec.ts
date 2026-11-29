@@ -14,7 +14,7 @@ test.describe('Site knowledge', () => {
   });
 
   test('names the homepage sections and every project', () => {
-    expect([...sectionIds]).toEqual(['featured', 'work', 'services', 'process', 'about', 'contact']);
+    expect([...sectionIds]).toEqual(['work', 'services', 'process', 'about', 'contact']);
     expect(projectSlugs).toEqual(projects.map((p) => p.slug));
   });
 });
@@ -174,6 +174,29 @@ test.describe('Ask about my work panel', () => {
     await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
     await panel(page).getByRole('button', { name: 'Show how working together goes' }).click();
     await expect(page).toHaveURL(/\/#process$/);
+  });
+
+  test('a work action scrolls to the work sheet', async ({ page }) => {
+    await answerWith(page, 200, { answer: 'Here is the work.', actions: [{ type: 'show_section', id: 'work' }] });
+    await page.goto('/');
+    await trigger(page).click();
+    await panel(page).getByRole('textbox', { name: 'Your question' }).fill('What have you built?');
+    await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
+    await panel(page).getByRole('button', { name: 'Show the work' }).click();
+    await expect(page).toHaveURL(/\/#work$/);
+    await expect(page.locator('#work')).toBeInViewport();
+  });
+
+  test('a project without a case study opens its entry on the work page', async ({ page }) => {
+    const project = projects.find((p) => !p.caseStudy)!;
+    await answerWith(page, 200, { answer: 'Here it is.', actions: [{ type: 'open_project', slug: project.slug }] });
+    await page.goto('/');
+    await trigger(page).click();
+    await panel(page).getByRole('textbox', { name: 'Your question' }).fill(`Tell me about ${project.title}`);
+    await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
+    await panel(page).getByRole('button', { name: `Open ${project.title}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/work#work-${project.slug}$`));
+    await expect(page.locator(`#work-${project.slug}`)).toBeInViewport();
   });
 
   test('a demo action switches the hero', async ({ page }) => {

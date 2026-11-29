@@ -5,7 +5,7 @@ import { AskPanel } from './ask/AskPanel';
 import { ButtonLink } from './ButtonLink';
 
 const sections = [
-  { id: 'featured', label: 'Work' },
+  { id: 'work', label: 'Work' },
   { id: 'services', label: 'Services' },
   { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
@@ -18,11 +18,14 @@ const wordmarkClass =
   'font-semiwide inline-flex min-h-11 items-center text-[0.875rem] font-semibold tracking-[-0.01em] min-[360px]:text-[0.9375rem] sm:text-[1.0625rem] lg:text-lg';
 
 /**
- * On the homepage the links jump within the page. Elsewhere they lead back to the same sections
- * of the homepage, except Contact, which every page ends with.
+ * On the homepage the links jump between its sheets. Elsewhere Work leads to the work page, Contact
+ * stays on the page (every page ends with it), and the rest lead back to the homepage's sheets.
  */
 export function SiteHeader({ onHome = true }: { onHome?: boolean }) {
-  const href = (id: string) => (onHome || id === 'contact' ? `#${id}` : `/#${id}`);
+  const href = (id: string) => {
+    if (onHome || id === 'contact') return `#${id}`;
+    return id === 'work' ? '/work' : `/#${id}`;
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-wall [view-transition-name:site-header]">
