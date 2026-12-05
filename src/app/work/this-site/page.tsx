@@ -6,6 +6,7 @@ import { QuestionTrace } from '@/components/case/QuestionTrace';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Contact } from '@/components/Contact';
 import { ExternalLink } from '@/components/ExternalLink';
+import { Morph, morphName } from '@/components/Morph';
 import { getCaseStudy } from '@/data/projects';
 import { caseStudyJsonLd, caseStudyMetadata, jsonLdScript } from '@/lib/case-study';
 import styles from './this-site.module.css';
@@ -127,16 +128,18 @@ export default function ThisSiteCaseStudy() {
           </div>
 
           <figure className="mt-12 sm:mt-16">
-            <div className={styles.frame}>
-              <Image
-                src="/work/this-site/demo.jpg"
-                width={2880}
-                height={1800}
-                sizes="(min-width: 1440px) 1360px, 94vw"
-                alt="The homepage’s first screen: the headline “Systems your business runs on. Websites it’s found by.”, and beside it a live Rowszein’s Delight dashboard after one Ube Cream sale, with the sale buttons underneath."
-                preload
-              />
-            </div>
+            <Morph name={morphName(project.slug)}>
+              <div className={styles.frame}>
+                <Image
+                  src="/work/this-site/demo.jpg"
+                  width={2880}
+                  height={1800}
+                  sizes="(min-width: 1440px) 1360px, 94vw"
+                  alt="The homepage’s first screen: the headline “Systems your business runs on. Websites it’s found by.”, and beside it a live Rowszein’s Delight dashboard after one Ube Cream sale, with the sale buttons underneath."
+                  preload
+                />
+              </div>
+            </Morph>
             <figcaption className="mt-4 max-w-[70ch] text-[0.9375rem] text-graphite">
               The first screen on a laptop, after recording one sale in the live demo.
             </figcaption>

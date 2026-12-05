@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { projects, type Project } from '@/data/projects';
 import { activeAfterFilter, dialCounts, sideOf, visibleProjects, type DialFilter } from '@/lib/project-index';
 import { useIdleMount } from '../live/useIdleMount';
+import { morphName } from '../Morph';
 import { Dial } from './Dial';
-import { reorderRows } from './motion';
+import { closePanel, openPanel, prefersReducedMotion, refreshPanel, reorderRows, type PanelParts } from './motion';
+import { ProjectPanel } from './ProjectPanel';
 import { Slab, SlabWarmup, type SlabFace } from './Slab';
 import styles from './ProjectIndex.module.css';
 
@@ -22,6 +24,7 @@ const metaOf = (project: Project, i = projects.indexOf(project)) =>
 
 const frontFace = (project: Project): SlabFace => ({ shot: project.poster, alt: `${project.title}, ${project.medium.toLowerCase()}`, fit: project.posterFit });
 const backFace = (project: Project): SlabFace => (project.slabBack ? { shot: project.slabBack, alt: `${project.title}, another screen` } : frontFace(project));
+const morphFor = (slug: string) => (projects.find((p) => p.slug === slug)?.caseStudy ? morphName(slug) : undefined);
 const warmFaces = projects.flatMap((p) => (p.slabBack ? [frontFace(p), backFace(p)] : [frontFace(p)]));
 
 /**
@@ -35,6 +38,12 @@ export function ProjectIndex() {
   const [dialFilter, setDialFilter] = useState<DialFilter>('all');
   const [turned, setTurned] = useState(false);
   const reorder = useRef({ busy: false, latest: 'all' as DialFilter, listed: 'all' as DialFilter });
+  // A project without a case study opens in place; this is its slug while it is open.
+  const [openSlug, setOpenSlug] = useState<string | null>(null);
+  const opened = useRef<{ slug: string | null; closing: boolean }>({ slug: null, closing: false });
+  const returnRef = useRef<HTMLButtonElement>(null);
+  const dialRef = useRef<HTMLDivElement>(null);
+  const statementRef = useRef<HTMLHeadingElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   const rootRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -125,6 +134,67 @@ export function ProjectIndex() {
     };
   }, []);
 
+  const panelParts = (): PanelParts => {
+    const root = rootRef.current!;
+    return {
+      rows: [...listRef.current!.querySelectorAll<HTMLElement>(':scope > li:not([hidden])')],
+      stage: root.querySelector<HTMLElement>('[data-stage]')!,
+      quiet: [dialRef.current!, statementRef.current!, root.querySelector<HTMLElement>('[data-slab-foot]')!],
+      panel: root.querySelector<HTMLElement>('[data-panel]')!,
+    };
+  };
+
+  const openProject = (slug: string) => {
+    activate(slug);
+    setOpenSlug(slug);
+  };
+
+  const closeProject = async () => {
+    const state = opened.current;
+    if (!state.slug || state.closing) return;
+    state.closing = true;
+    const slug = state.slug;
+    await closePanel(panelParts());
+    flushSync(() => setOpenSlug(null));
+    state.closing = false;
+    listRef.current?.querySelector<HTMLElement>(`li[data-slug="${slug}"] a`)?.focus();
+  };
+
+  const nextProject = () => {
+    const candidates = visibleProjects(projects, filter).filter((p) => !p.caseStudy);
+    const at = candidates.findIndex((p) => p.slug === openSlug);
+    openProject(candidates[(at + 1) % candidates.length].slug);
+  };
+
+  // Opening runs before the panel is first painted, so its parts never flash in and then hide.
+  useLayoutEffect(() => {
+    const previous = opened.current.slug;
+    opened.current.slug = openSlug;
+    if (!openSlug || previous === openSlug) return;
+    const parts = panelParts();
+    if (previous) return refreshPanel(parts.panel);
+    void openPanel(parts);
+    returnRef.current?.focus({ preventScroll: true });
+    if (!window.matchMedia(phoneQuery).matches) return;
+    // On phones the panel takes the list's place, just under the sticky slab.
+    const band = rootRef.current!.querySelector('[data-slab]')!.getBoundingClientRect().height;
+    const top = parts.panel.getBoundingClientRect().top + window.scrollY - band - 16;
+    window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [openSlug]);
+
+  useEffect(() => {
+    if (!openSlug) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      void closeProject();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+    // closeProject reads its state from refs, so a stale copy behaves the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSlug]);
+
   const onListKey = (event: KeyboardEvent<HTMLUListElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const links = [...listRef.current!.querySelectorAll<HTMLAnchorElement>('li:not([hidden]) a')];
@@ -145,12 +215,13 @@ export function ProjectIndex() {
       style={palette}
       data-active={activeSlug}
       data-filter={filter}
+      data-open={openSlug ?? undefined}
     >
-      <h1 id="index-title" className={styles.statement}>
+      <h1 ref={statementRef} id="index-title" className={styles.statement}>
         James Patrick De Mesa, full-stack software engineer. Systems your business runs on; websites it’s found by.
       </h1>
 
-      <ul ref={listRef} aria-label="Projects" className={styles.list} onKeyDown={onListKey}>
+      <ul ref={listRef} aria-label="Projects" className={styles.list} onKeyDown={onListKey} inert={openSlug !== null}>
         {projects.map((project, i) => {
           const current = project.slug === activeSlug;
           const shared = {
@@ -166,7 +237,15 @@ export function ProjectIndex() {
                   {project.title}
                 </Link>
               ) : (
-                <a href={`/work#work-${project.slug}`} data-opens-panel {...shared}>
+                <a
+                  href={`/work#work-${project.slug}`}
+                  data-opens-panel
+                  {...shared}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openProject(project.slug);
+                  }}
+                >
                   {project.title}
                 </a>
               )}
@@ -180,7 +259,7 @@ export function ProjectIndex() {
         })}
       </ul>
 
-      <div className={styles.dial}>
+      <div ref={dialRef} className={styles.dial} inert={openSlug !== null}>
         <Dial filter={dialFilter} counts={counts} onChange={(next) => void changeFilter(next)} />
       </div>
 
@@ -193,6 +272,8 @@ export function ProjectIndex() {
           face: turned ? backFace(active) : frontFace(active),
         }}
         preload={activeSlug === projects[0].slug}
+        morphFor={morphFor}
+        quiet={openSlug !== null}
         turn={
           active.slabBack
             ? { label: `Turn over: another screen from ${active.title}`, pressed: turned, onTurn: () => setTurned((value) => !value) }
@@ -204,6 +285,15 @@ export function ProjectIndex() {
           {metaOf(active)}
         </p>
       </Slab>
+
+      {openSlug && (
+        <ProjectPanel
+          ref={returnRef}
+          project={projects.find((p) => p.slug === openSlug)!}
+          onReturn={() => void closeProject()}
+          onNext={nextProject}
+        />
+      )}
 
       {warm && <SlabWarmup faces={warmFaces} />}
     </section>

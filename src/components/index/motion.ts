@@ -144,3 +144,88 @@ export function startTilt(target: HTMLElement): () => void {
     target.style.removeProperty('transform');
   };
 }
+
+export interface PanelParts {
+  /** The visible rows of the list. */
+  rows: HTMLElement[];
+  /** The slab's stage, moved beside the panel on larger screens. */
+  stage: HTMLElement;
+  /** Everything that steps back while a project is open: the dial, the statement, the slab's caption. */
+  quiet: HTMLElement[];
+  panel: HTMLElement;
+}
+
+const wide = () => window.matchMedia('(min-width: 820px)').matches;
+
+/** Where the stage goes while a project is open: larger, centred in the left part of the screen. */
+function openPose(stage: HTMLElement) {
+  const box = stage.getBoundingClientRect();
+  const width = Math.min(innerWidth * 0.46, innerHeight * 0.62 * 1.6);
+  return {
+    translateX: innerWidth * 0.36 - (box.left + box.width / 2),
+    translateY: innerHeight * 0.5 - (box.top + box.height / 2),
+    scale: width / box.width,
+  };
+}
+
+const clear = (elements: HTMLElement[], ...properties: string[]) =>
+  elements.forEach((el) => properties.forEach((property) => el.style.removeProperty(property)));
+
+const settleParts = async (parts: HTMLElement[]) => {
+  await nextFrame();
+  clear(parts, 'opacity', 'transform');
+};
+
+/**
+ * Opens a project in place: the list steps out to the left, the slab moves over and grows, and the
+ * panel's parts rise in. Call before the first paint of the panel; it hides the panel's parts at once.
+ */
+export async function openPanel({ rows, stage, quiet, panel }: PanelParts): Promise<void> {
+  const parts = [...panel.children] as HTMLElement[];
+  const instant = prefersReducedMotion();
+  const pose = wide() ? openPose(stage) : null;
+  if (instant) {
+    rows.forEach((row) => (row.style.opacity = '0'));
+    quiet.forEach((el) => (el.style.opacity = '0'));
+    if (pose) stage.style.transform = `translate(${pose.translateX}px, ${pose.translateY}px) scale(${pose.scale})`;
+    return;
+  }
+  parts.forEach((part) => (part.style.opacity = '0'));
+  await Promise.all([
+    done((onComplete) => animate(rows, { opacity: 0, translateX: -60, duration: 260, delay: stagger(30), ease: 'inQuad', onComplete })),
+    done((onComplete) => animate(quiet, { opacity: 0, duration: 200, ease: 'outQuad', onComplete })),
+    pose ? done((onComplete) => animate(stage, { ...pose, duration: 450, ease: 'inOutQuart', onComplete })) : Promise.resolve(),
+    done((onComplete) =>
+      animate(parts, { opacity: [0, 1], translateY: [24, 0], duration: 300, delay: stagger(50, { start: 250 }), ease: 'outExpo', onComplete }),
+    ),
+  ]);
+  await settleParts(parts);
+}
+
+/** Closes the panel: its parts fade, the slab returns and the list steps back in. */
+export async function closePanel({ rows, stage, quiet, panel }: PanelParts): Promise<void> {
+  const parts = [...panel.children] as HTMLElement[];
+  if (prefersReducedMotion()) {
+    clear(rows, 'opacity', 'transform');
+    clear(quiet, 'opacity');
+    clear([stage], 'transform');
+    return;
+  }
+  await done((onComplete) => animate(parts, { opacity: 0, translateY: -12, duration: 200, delay: stagger(20), ease: 'inQuad', onComplete }));
+  await Promise.all([
+    done((onComplete) => animate(stage, { translateX: 0, translateY: 0, scale: 1, duration: 450, ease: 'inOutQuart', onComplete })),
+    done((onComplete) => animate(rows, { opacity: 1, translateX: 0, duration: 300, delay: stagger(35, { start: 120 }), ease: 'outExpo', onComplete })),
+    done((onComplete) => animate(quiet, { opacity: 1, duration: 300, delay: 200, ease: 'outQuad', onComplete })),
+  ]);
+  await nextFrame();
+  clear(rows, 'opacity', 'transform');
+  clear(quiet, 'opacity');
+  clear([stage], 'transform');
+}
+
+/** Next project: the panel's parts come back up from faint, so the change reads without a full exit. */
+export function refreshPanel(panel: HTMLElement): void {
+  if (prefersReducedMotion()) return;
+  const parts = [...panel.children] as HTMLElement[];
+  animate(parts, { opacity: [0.25, 1], duration: 300, delay: stagger(40), ease: 'outQuad', onComplete: () => void settleParts(parts) });
+}

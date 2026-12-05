@@ -223,6 +223,12 @@
     font-stretch: 110%;
   }
 
+  /* An open project takes the list's place under the slab. */
+  .index[data-open] .list,
+  .index[data-open] .dial {
+    display: none;
+  }
+
   .statement {
     position: static;
     max-width: 34ch;
