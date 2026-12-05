@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { DialFilter } from '@/lib/project-index';
+import { setNeedle, swingNeedle } from './motion';
 import styles from './Dial.module.css';
 
 const stops: { filter: DialFilter; label: string }[] = [
@@ -34,7 +35,19 @@ interface Props {
 export function Dial({ filter, counts, onChange }: Props) {
   const faceRef = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const [dragAngle, setDragAngle] = useState<number | null>(null);
+  const needleRef = useRef<SVGGElement>(null);
+  const dragging = useRef(false);
+  // React sets the needle once; after that the needle is moved directly, so a render never interrupts a swing.
+  const [firstAngle] = useState(() => needleAngle[filter]);
+  const settled = useRef(filter);
+
+  useEffect(() => setNeedle(needleRef.current!, firstAngle), [firstAngle]);
+
+  useEffect(() => {
+    if (settled.current === filter) return;
+    settled.current = filter;
+    swingNeedle(needleRef.current!, needleAngle[filter]);
+  }, [filter]);
 
   const angleAt = (event: PointerEvent) => {
     const box = faceRef.current!.getBoundingClientRect();
@@ -62,15 +75,22 @@ export function Dial({ filter, counts, onChange }: Props) {
         data-dial-face
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
-          setDragAngle(angleAt(event));
+          dragging.current = true;
+          setNeedle(needleRef.current!, angleAt(event));
         }}
-        onPointerMove={(event) => dragAngle !== null && setDragAngle(angleAt(event))}
+        onPointerMove={(event) => dragging.current && setNeedle(needleRef.current!, angleAt(event))}
         onPointerUp={(event) => {
-          if (dragAngle === null) return;
-          setDragAngle(null);
-          onChange(snap(angleAt(event)));
+          if (!dragging.current) return;
+          dragging.current = false;
+          const next = snap(angleAt(event));
+          // Released on the stop it was already at: settle back onto it.
+          if (next === filter) swingNeedle(needleRef.current!, needleAngle[filter]);
+          onChange(next);
         }}
-        onPointerCancel={() => setDragAngle(null)}
+        onPointerCancel={() => {
+          dragging.current = false;
+          swingNeedle(needleRef.current!, needleAngle[filter]);
+        }}
       >
         <svg viewBox="0 0 340 150" aria-hidden>
           {ticks.map((tick) => (
@@ -86,7 +106,7 @@ export function Dial({ filter, counts, onChange }: Props) {
             />
           ))}
           <path d="M 40 140 A 130 130 0 0 1 300 140" fill="none" stroke="currentColor" strokeWidth={1} opacity={0.4} />
-          <g className={styles.needle} data-needle style={{ transform: `rotate(${dragAngle ?? needleAngle[filter]}deg)` }}>
+          <g ref={needleRef} className={styles.needle} data-needle style={{ transform: `rotate(${firstAngle}deg)` }}>
             <line x1={170} y1={140} x2={170} y2={28} stroke="currentColor" strokeWidth={1.5} />
             <circle cx={170} cy={28} r={4} fill="currentColor" />
           </g>

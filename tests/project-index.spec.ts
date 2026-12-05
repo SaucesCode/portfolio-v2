@@ -136,12 +136,17 @@ test.describe('Project index', () => {
     test.skip(!isMobile, 'Phones only.');
     await page.goto('/');
     await expect(index(page).locator('[data-slab]')).toHaveCSS('position', 'sticky');
+    const bandHeight = (await index(page).locator('[data-slab]').boundingBox())!.height;
     const valence = index(page).locator('li[data-slug="valence-capital"]');
     await valence.evaluate((el) => {
       const r = el.getBoundingClientRect();
       scrollBy(0, r.top + r.height / 2 - innerHeight * 0.62);
     });
     await expect(index(page)).toHaveAttribute('data-active', 'valence-capital');
+    // The band keeps its height from project to project, so the list never shifts under the reader.
+    await page.waitForTimeout(600);
+    await expect(index(page)).toHaveAttribute('data-active', 'valence-capital');
+    expect((await index(page).locator('[data-slab]').boundingBox())!.height).toBeCloseTo(bandHeight, 0);
     const slab = await index(page).locator('[data-slab]').boundingBox();
     expect(slab!.y).toBeGreaterThanOrEqual(0);
     expect(slab!.y).toBeLessThan(120);

@@ -114,8 +114,15 @@
   transform: translateY(-60%);
 }
 
+/* Three lines are always reserved, so the label never changes the height of what sits around it. */
 .caption {
-  margin: 1.75rem 0 0;
+  display: -webkit-box;
+  min-height: calc(3 * 1.4em);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin: 0;
+  padding-top: 0.25rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
@@ -185,7 +192,7 @@
     margin-inline: auto;
   }
 
-  .caption {
+  .slab > :last-child {
     width: min(100%, 30rem);
     margin: 1.5rem auto 0;
   }

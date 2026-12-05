@@ -1,7 +1,11 @@
+'use client';
+
 import Image from 'next/image';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import type { Shot } from '@/data/projects';
 import { cn } from '@/lib/utils';
+import { flipSlab, prefersReducedMotion, startTilt } from './motion';
 import styles from './Slab.module.css';
 
 export interface SlabFace {
@@ -11,9 +15,19 @@ export interface SlabFace {
   fit?: 'cover' | 'contain';
 }
 
+/** What the slab should show: `key` names the face, `order` decides which way it turns. */
+export interface SlabTarget {
+  key: string;
+  slug: string;
+  order: number;
+  face: SlabFace;
+}
+
+type Side = 'front' | 'back';
+
 const sizes = '(min-width: 820px) 34vw, 86vw';
 
-function Face({ face, side, visible, preload }: { face: SlabFace; side: 'front' | 'back'; visible: boolean; preload?: boolean }) {
+function Face({ face, side, visible, preload }: { face: SlabFace; side: Side; visible: boolean; preload?: boolean }) {
   return (
     <div className={cn(styles.face, styles[side], face.fit === 'contain' && styles.matted)} data-face={side} data-visible={visible || undefined}>
       <Image
@@ -29,27 +43,71 @@ function Face({ face, side, visible, preload }: { face: SlabFace; side: 'front' 
   );
 }
 
-/**
- * The active project's screens on a thin 3D slab. One face shows at a time; `data-shown` names
- * the project the visible face belongs to.
- */
-interface Props {
-  front: SlabFace;
-  back: SlabFace;
-  shownSlug: string;
-  preload?: boolean;
-  className?: string;
-  children?: ReactNode;
+/** Waits for a face's image to be ready to paint, but never long enough to make the slab feel stuck. */
+function imageReady(img: HTMLImageElement | null | undefined): Promise<void> {
+  if (!img || (img.complete && img.naturalWidth > 0)) return Promise.resolve();
+  return Promise.race([img.decode().catch(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, 300))]);
 }
 
-export function Slab({ front, back, shownSlug, preload, className, children }: Props) {
+interface Props {
+  target: SlabTarget;
+  preload?: boolean;
+  className?: string;
+  /** Shown under the slab; the turn-over button sits beside it. */
+  children?: ReactNode;
+  turn?: { label: string; pressed: boolean; onTurn: () => void };
+}
+
+/**
+ * The active project's screens on a thin 3D slab. A new target loads onto the hidden face and the
+ * slab turns half a revolution to it; targets that arrive mid-turn wait, and only the latest is
+ * shown when the turn lands. With reduced motion the faces cross-fade instead.
+ */
+export function Slab({ target, preload, className, children, turn }: Props) {
+  const [sides, setSides] = useState<Record<Side, SlabTarget>>({ front: target, back: target });
+  const [visible, setVisible] = useState<Side>('front');
+  const spinRef = useRef<HTMLDivElement>(null);
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const run = useRef({ sides, visible: 'front' as Side, angle: 0, busy: false, latest: target });
+
+  useEffect(() => startTilt(tiltRef.current!), []);
+
+  const advance = useCallback(async () => {
+    const state = run.current;
+    if (state.busy) return;
+    state.busy = true;
+    while (state.sides[state.visible].key !== state.latest.key) {
+      const next = state.latest;
+      const showing = state.sides[state.visible];
+      const hidden: Side = state.visible === 'front' ? 'back' : 'front';
+      state.sides = { ...state.sides, [hidden]: next };
+      flushSync(() => setSides(state.sides));
+      if (!prefersReducedMotion()) {
+        await imageReady(spinRef.current?.querySelector<HTMLImageElement>(`[data-face="${hidden}"] img`));
+        state.angle += next.order >= showing.order ? 180 : -180;
+        await flipSlab(spinRef.current!, state.angle);
+      }
+      state.visible = hidden;
+      setVisible(hidden);
+    }
+    state.busy = false;
+  }, []);
+
+  useEffect(() => {
+    run.current.latest = target;
+    // Out of the effect first: the turn renders the hidden face synchronously before it starts.
+    void Promise.resolve().then(advance);
+    // The key is the target's identity; the object itself is rebuilt on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target.key, advance]);
+
   return (
-    <div className={cn(styles.slab, className)} data-slab data-shown={shownSlug}>
+    <div className={cn(styles.slab, className)} data-slab data-shown={sides[visible].slug}>
       <div className={styles.stage}>
-        <div className={styles.tilt} data-tilt>
-          <div className={styles.spin} data-spin>
-            <Face face={front} side="front" visible preload={preload} />
-            <Face face={back} side="back" visible={false} />
+        <div ref={tiltRef} className={styles.tilt} data-tilt>
+          <div ref={spinRef} className={styles.spin} data-spin>
+            <Face face={sides.front.face} side="front" visible={visible === 'front'} preload={preload} />
+            <Face face={sides.back.face} side="back" visible={visible === 'back'} />
             <span className={cn(styles.edge, styles.top)} />
             <span className={cn(styles.edge, styles.bottom)} />
             <span className={cn(styles.edge, styles.left)} />
@@ -58,7 +116,14 @@ export function Slab({ front, back, shownSlug, preload, className, children }: P
         </div>
         <div className={styles.shadow} aria-hidden />
       </div>
-      {children}
+      <div className={styles.foot}>
+        {children}
+        {turn && (
+          <button type="button" className={styles.turn} aria-label={turn.label} aria-pressed={turn.pressed} onClick={turn.onTurn}>
+            Turn over
+          </button>
+        )}
+      </div>
     </div>
   );
 }

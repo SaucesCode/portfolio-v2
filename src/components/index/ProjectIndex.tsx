@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { projects, type Project } from '@/data/projects';
 import { activeAfterFilter, dialCounts, sideOf, visibleProjects, type DialFilter } from '@/lib/project-index';
 import { useIdleMount } from '../live/useIdleMount';
 import { Dial } from './Dial';
+import { reorderRows } from './motion';
 import { Slab, SlabWarmup, type SlabFace } from './Slab';
 import styles from './ProjectIndex.module.css';
 
@@ -29,6 +31,10 @@ const warmFaces = projects.flatMap((p) => (p.slabBack ? [frontFace(p), backFace(
 export function ProjectIndex() {
   const [activeSlug, setActiveSlug] = useState(projects[0].slug);
   const [filter, setFilter] = useState<DialFilter>('all');
+  // The dial answers at once; the list follows when its rows have moved out of the way.
+  const [dialFilter, setDialFilter] = useState<DialFilter>('all');
+  const [turned, setTurned] = useState(false);
+  const reorder = useRef({ busy: false, latest: 'all' as DialFilter, listed: 'all' as DialFilter });
   const [onScreen, setOnScreen] = useState(true);
   const rootRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -37,9 +43,32 @@ export function ProjectIndex() {
   const active = projects.find((p) => p.slug === activeSlug)!;
   const visible = new Set(visibleProjects(projects, filter).map((p) => p.slug));
 
-  const changeFilter = (next: DialFilter) => {
-    setFilter(next);
-    setActiveSlug((current) => activeAfterFilter(projects, next, current));
+  const activate = (slug: string) => {
+    setActiveSlug(slug);
+    setTurned(false);
+  };
+
+  const changeFilter = async (next: DialFilter) => {
+    setDialFilter(next);
+    const run = reorder.current;
+    run.latest = next;
+    if (run.busy) return;
+    run.busy = true;
+    while (run.listed !== run.latest) {
+      const target = run.latest;
+      const keep = (li: HTMLElement) => target === 'all' || li.dataset.side === target;
+      const list = listRef.current!;
+      const leaving = [...list.querySelectorAll<HTMLElement>(':scope > li:not([hidden])')].filter((li) => !keep(li));
+      await reorderRows(list, leaving, () =>
+        flushSync(() => {
+          setFilter(target);
+          setActiveSlug((current) => activeAfterFilter(projects, target, current));
+          setTurned(false);
+        }),
+      );
+      run.listed = target;
+    }
+    run.busy = false;
   };
 
   // The pills wear the index's colours while it sits under them.
@@ -82,7 +111,7 @@ export function ProjectIndex() {
         (entries) => {
           const hit = entries.find((e) => e.isIntersecting);
           const slug = (hit?.target as HTMLElement | undefined)?.dataset.slug;
-          if (slug) setActiveSlug(slug);
+          if (slug) activate(slug);
         },
         { rootMargin: '-62% 0px -38% 0px' },
       );
@@ -124,12 +153,11 @@ export function ProjectIndex() {
       <ul ref={listRef} aria-label="Projects" className={styles.list} onKeyDown={onListKey}>
         {projects.map((project, i) => {
           const current = project.slug === activeSlug;
-          const activate = () => setActiveSlug(project.slug);
           const shared = {
             className: styles.name,
             'aria-current': current || undefined,
-            onPointerEnter: (event: React.PointerEvent) => event.pointerType === 'mouse' && activate(),
-            onFocus: activate,
+            onPointerEnter: (event: React.PointerEvent) => event.pointerType === 'mouse' && activate(project.slug),
+            onFocus: () => activate(project.slug),
           };
           return (
             <li key={project.slug} data-slug={project.slug} data-side={sideOf(project)} hidden={!visible.has(project.slug)} className={styles.row}>
@@ -153,15 +181,23 @@ export function ProjectIndex() {
       </ul>
 
       <div className={styles.dial}>
-        <Dial filter={filter} counts={counts} onChange={changeFilter} />
+        <Dial filter={dialFilter} counts={counts} onChange={(next) => void changeFilter(next)} />
       </div>
 
       <Slab
         className={styles.slab}
-        front={frontFace(active)}
-        back={backFace(active)}
-        shownSlug={activeSlug}
+        target={{
+          key: `${active.slug}:${turned ? 'back' : 'front'}`,
+          slug: active.slug,
+          order: projects.indexOf(active) + (turned ? 0.5 : 0),
+          face: turned ? backFace(active) : frontFace(active),
+        }}
         preload={activeSlug === projects[0].slug}
+        turn={
+          active.slabBack
+            ? { label: `Turn over: another screen from ${active.title}`, pressed: turned, onTurn: () => setTurned((value) => !value) }
+            : undefined
+        }
       >
         {/* Where the list has no room beside the names, the active project's label rides under the slab. */}
         <p className={styles.caption} aria-hidden>
