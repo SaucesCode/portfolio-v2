@@ -1,7 +1,6 @@
 import { services, stackStops } from '@/data/services';
-import { Sheet } from '../sheet/Sheet';
 import { SpecTable } from '../sheet/SpecTable';
-import { homeSheet, sheetHeading } from './sheets';
+import { Section } from './Section';
 
 const rows = services.map((service) => ({
   label: service.id,
@@ -17,16 +16,15 @@ const rows = services.map((service) => ({
   ),
 }));
 
-/** Sheet 03: the four services as a spec table, each with the stretch of the stack it covers. */
-export function ServicesSheet() {
+/** The four services as a spec table, each with the stretch of the stack it covers. */
+export function ServicesSection() {
   return (
-    <Sheet {...homeSheet('services')}>
-      <div className="grid gap-8 lg:grid-cols-12 lg:gap-6">
-        <h2 className={`${sheetHeading} lg:col-span-4`}>What I build</h2>
+    <Section id="services" label="Services" meta={`${services.length} services`} title="What I build">
+      <div className="mt-10 lg:grid lg:grid-cols-12 lg:gap-6">
         <div className="lg:col-span-8 lg:col-start-5">
           <SpecTable rows={rows} />
         </div>
       </div>
-    </Sheet>
+    </Section>
   );
 }

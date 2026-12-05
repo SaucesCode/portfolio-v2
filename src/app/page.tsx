@@ -1,21 +1,19 @@
-import { AboutContactSheet } from '@/components/home/AboutContactSheet';
+import { AboutContactSection } from '@/components/home/AboutContactSection';
 import { LegacyHash } from '@/components/home/LegacyHash';
-import { ProcessSheet } from '@/components/home/ProcessSheet';
-import { ServicesSheet } from '@/components/home/ServicesSheet';
+import { ProcessSection } from '@/components/home/ProcessSection';
+import { ServicesSection } from '@/components/home/ServicesSection';
 import { ProjectIndex } from '@/components/index/ProjectIndex';
-import sheetStyles from '@/components/sheet/Sheet.module.css';
 import { SitePills } from '@/components/pills/SitePills';
 import { SkipLink } from '@/components/SkipLink';
 import { categoryLabels, projects } from '@/data/projects';
 import { site } from '@/data/site';
 import { getBaseUrl } from '@/lib/seo';
-import { cn } from '@/lib/utils';
 
 const baseUrl = getBaseUrl();
 
 const workList = {
   '@type': 'ItemList',
-  '@id': `${baseUrl}/#work`,
+  '@id': `${baseUrl}/#index`,
   name: `Software and websites by ${site.name}`,
   itemListElement: projects.map((project, index) => ({
     '@type': 'ListItem',
@@ -45,7 +43,7 @@ const homeJsonLd = {
       url: `${baseUrl}/`,
       mainEntity: { '@id': `${baseUrl}/#person` },
       isPartOf: { '@id': `${baseUrl}/#website` },
-      hasPart: { '@id': `${baseUrl}/#work` },
+      hasPart: { '@id': `${baseUrl}/#index` },
       inLanguage: 'en',
     },
     workList,
@@ -59,11 +57,9 @@ export default function HomePage() {
       <SitePills onHome />
       <main id="main-content">
         <ProjectIndex />
-        <div className={cn(sheetStyles.sheetGround, sheetStyles.sheetSet)}>
-          <ServicesSheet />
-          <ProcessSheet />
-          <AboutContactSheet />
-        </div>
+        <ServicesSection />
+        <ProcessSection />
+        <AboutContactSection />
       </main>
       <LegacyHash />
       <script

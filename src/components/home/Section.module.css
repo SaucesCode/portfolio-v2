@@ -1,0 +1,39 @@
+/*
+ * The sections after the index sit on the site's own ground. Each opens with a hairline and a mono
+ * label, the way the index labels its projects, so the page keeps one voice below the first screen.
+ */
+.section {
+  --pad: clamp(1rem, 3.2vw, 2.75rem);
+  background: var(--wall);
+  color: var(--ink);
+}
+
+.inner {
+  max-width: 85rem;
+  margin-inline: auto;
+  padding: clamp(3.5rem, 2rem + 5vw, 7rem) var(--pad);
+}
+
+.label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.meta {
+  color: var(--graphite);
+  text-align: right;
+}
+
+.title {
+  margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}

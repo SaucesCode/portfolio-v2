@@ -2,19 +2,18 @@ import { inquiryHref, site } from '@/data/site';
 import { ButtonLink } from '../ButtonLink';
 import { CopyEmail } from '../CopyEmail';
 import { ExternalLink } from '../ExternalLink';
-import { Sheet } from '../sheet/Sheet';
-import { homeSheet, sheetHeading } from './sheets';
+import { Section, sectionHeading } from './Section';
 
 /**
- * Sheet 05, the closing sheet, in the other theme's colours: a short about, the availability line,
- * and the way to start a project. It ends the page, so it also carries the colophon.
+ * The closing section, in the other theme's colours: a short about, the availability line, and the
+ * way to start a project. It ends the page, so it also carries the colophon.
  */
-export function AboutContactSheet() {
+export function AboutContactSection() {
   return (
-    <Sheet {...homeSheet('contact')} tone="inverse">
-      <div className="grid gap-14 lg:grid-cols-12 lg:gap-6">
+    <Section id="contact" label="About · Contact" meta="PH · UTC+8" titleId="contact-title" tone="inverse">
+      <div className="mt-10 grid gap-14 lg:grid-cols-12 lg:gap-6">
         <section id="about" aria-labelledby="about-title" className="lg:col-span-6">
-          <h2 id="about-title" className={sheetHeading}>
+          <h2 id="about-title" className={sectionHeading}>
             About me
           </h2>
           <p className="mt-6 max-w-[38ch] text-[clamp(1.1875rem,1.1rem+0.4vw,1.375rem)] leading-snug text-pretty">
@@ -33,8 +32,10 @@ export function AboutContactSheet() {
           </p>
         </section>
 
-        <div className="lg:col-span-5 lg:col-start-8 lg:self-end">
-          <h2 className={sheetHeading}>Have something to build?</h2>
+        <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
+          <h2 id="contact-title" className={sectionHeading}>
+            Have something to build?
+          </h2>
           <p className="mt-6 max-w-[42ch] text-lg leading-relaxed">
             Tell me what you need: a web application, a system for your team, a WordPress site or a redesign. A few
             sentences is enough to start.
@@ -64,6 +65,6 @@ export function AboutContactSheet() {
           demonstration data.
         </p>
       </footer>
-    </Sheet>
+    </Section>
   );
 }

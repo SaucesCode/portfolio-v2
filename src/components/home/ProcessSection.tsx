@@ -1,7 +1,6 @@
 import { phases, terms, type Term } from '@/data/terms';
-import { Sheet } from '../sheet/Sheet';
-import { homeSheet, sheetHeading } from './sheets';
-import styles from './ProcessSheet.module.css';
+import { Section } from './Section';
+import styles from './ProcessSection.module.css';
 
 const termBody = (id: Term['id']) => {
   const term = terms.find((t) => t.id === id);
@@ -16,15 +15,12 @@ const questions = [
 ];
 
 /**
- * Sheet 04. The five steps are drawn as a chain of dimensions, one span per step with the payments
+ * The five steps are drawn as a chain of dimensions, one span per step with the payments
  * marked where they fall, then three questions answered in the terms' own words.
  */
-export function ProcessSheet() {
+export function ProcessSection() {
   return (
-    <Sheet {...homeSheet('process')}>
-      <h2 id="process-title" className={sheetHeading}>
-        How a project runs
-      </h2>
+    <Section id="process" label="Process & FAQ" meta={`${phases.length} steps`} title="How a project runs">
       <ol aria-labelledby="process-title" className={styles.chain}>
         {phases.map((phase) => (
           <li key={phase.title} className={styles.step}>
@@ -47,6 +43,6 @@ export function ProcessSheet() {
           </div>
         ))}
       </div>
-    </Sheet>
+    </Section>
   );
 }

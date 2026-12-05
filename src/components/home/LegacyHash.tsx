@@ -6,12 +6,13 @@ import { featuredSoftware, featuredWebsite } from '@/data/projects';
 
 /** Where links to the old homepage's sections now lead. */
 const moved: Record<string, string> = {
-  '#featured': '#work',
+  '#work': '#index',
+  '#featured': '#index',
   [`#${featuredSoftware.slug}`]: `${featuredSoftware.caseStudy}#tour`,
   [`#${featuredWebsite.slug}`]: `${featuredWebsite.caseStudy}#preview`,
 };
 
-/** Sends links shared before the drawing set (such as /#featured) to where that content lives now. */
+/** Sends links shared before the index (such as /#work or /#featured) to where that content lives now. */
 export function LegacyHash() {
   const router = useRouter();
 
