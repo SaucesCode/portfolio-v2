@@ -161,7 +161,7 @@ test.describe('Case studies: content and SEO', () => {
     for (const project of caseStudies) {
       await expect(page.getByRole('main').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
     }
-    await expect(page.getByRole('banner').getByRole('link', { name: site.name })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: site.name })).toBeVisible();
     // The capsule buttons must be styled here too: the 404 route only receives the layout's stylesheet.
     const radius = await page.getByRole('main').getByRole('link', { name: 'Back to the homepage' }).evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
     expect(radius).toBeGreaterThan(20);
@@ -203,20 +203,6 @@ test.describe('Case studies: navigation', () => {
     await page.goForward();
     await expect(page).toHaveURL(new RegExp(`${first.caseStudy}$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(first.title);
-  });
-
-  test('header links on a case study lead to the work page and back to homepage sections', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'The section links are shown from tablet width up.');
-    await page.goto(caseStudies[0].caseStudy);
-    const nav = page.getByRole('navigation', { name: 'Primary' });
-    await expect(nav.getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/work');
-    await expect(nav.getByRole('link', { name: 'Services' })).toHaveAttribute('href', '/#services');
-    await expect(nav.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#contact');
-    await nav.getByRole('link', { name: 'Services' }).click();
-    await expect(page).toHaveURL(/\/#services$/);
-    await expect(page.locator('#services')).toBeInViewport();
-    await page.getByRole('banner').getByRole('link', { name: site.name }).click();
-    await expect(page).toHaveURL(/#top$/);
   });
 
   test('keyboard: skip link reaches the case study content', async ({ page, isMobile }) => {
@@ -501,7 +487,7 @@ test.describe('Case studies: interactive pieces', () => {
       const stageWidth = await page.locator('[aria-label^="Guided tour of"] [tabindex="0"]').evaluate((el) => el.getBoundingClientRect().width);
       expect(stageWidth, `tour screen width at ${width}x${height}`).toBeGreaterThan(600);
       const tourOverflow = await page.evaluate(() => {
-        const header = document.querySelector('header')!.getBoundingClientRect().height;
+        const header = document.querySelector('nav[aria-label="Site"]')!.getBoundingClientRect().height;
         const tour = document.querySelector('[aria-label^="Guided tour of"]')!;
         const nav = tour.querySelector('nav')!;
         return nav.getBoundingClientRect().bottom - tour.getBoundingClientRect().top - (innerHeight - header);

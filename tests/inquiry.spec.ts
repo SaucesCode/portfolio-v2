@@ -168,12 +168,11 @@ test.describe('Project form', () => {
     await form.getByRole('textbox', { name: 'Your email' }).fill('ana@example.com');
   };
 
-  test('every Start a project button opens the form instead of a mail app', async ({ page, isMobile }) => {
+  test('every Start a project button opens the form instead of a mail app', async ({ page }) => {
     await page.goto('/');
     await openForm(page);
     await page.keyboard.press('Escape');
-    // Narrow phones show a round envelope labelled Contact in place of the header capsule.
-    await page.getByRole('banner').getByRole('link', { name: isMobile ? 'Contact' : 'Start a project', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Start a project', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Start a project' })).toBeVisible();
   });
 
@@ -249,7 +248,7 @@ test.describe('Project form', () => {
       route.fulfill({ json: { answer: 'Yes, James builds those.', actions: [{ type: 'draft_inquiry', summary: 'A stock system for a bakery' }] } }),
     );
     await page.goto('/');
-    await page.getByRole('banner').getByRole('button', { name: 'Ask about my work' }).click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' }).click();
     const ask = page.getByRole('dialog', { name: 'Ask about my work' });
     await ask.getByRole('textbox', { name: 'Your question' }).fill('Can you build stock tracking?');
     await ask.getByRole('button', { name: 'Ask', exact: true }).click();

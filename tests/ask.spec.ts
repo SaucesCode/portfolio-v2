@@ -137,10 +137,10 @@ test.describe('Ask about my work panel', () => {
   type Page = import('@playwright/test').Page;
   const answerWith = async (page: Page, status: number, json: unknown) =>
     page.route('**/api/ask', (route) => route.fulfill({ status, json }));
-  const trigger = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Ask about my work' });
+  const trigger = (page: Page) => page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' });
   const panel = (page: Page) => page.getByRole('dialog', { name: 'Ask about my work' });
 
-  test('opens from the header or with /, and Escape returns focus', async ({ page, isMobile }) => {
+  test('opens from its pill or with /, and Escape returns focus', async ({ page, isMobile }) => {
     await page.goto('/');
     await trigger(page).click();
     await expect(panel(page)).toBeVisible();
@@ -253,7 +253,7 @@ test.describe('Assistant in local development', () => {
   test('an unexpected refusal still shows a message and the email link', async ({ page }) => {
     await page.route('**/api/ask', (route) => route.fulfill({ status: 403, json: { state: 'forbidden' } }));
     await page.goto('/');
-    await page.getByRole('banner').getByRole('button', { name: 'Ask about my work' }).click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' }).click();
     const panel = page.getByRole('dialog', { name: 'Ask about my work' });
     await panel.getByRole('textbox', { name: 'Your question' }).fill('Hello');
     await panel.getByRole('button', { name: 'Ask', exact: true }).click();
@@ -278,7 +278,7 @@ test.describe('Assistant review fixes', () => {
     });
     await page.route('**/api/ask', (route) => route.fulfill({ status: 503, json: { state: 'error' } }));
     await page.goto('/');
-    await page.getByRole('banner').getByRole('button', { name: 'Ask about my work' }).click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' }).click();
     const panel = page.getByRole('dialog', { name: 'Ask about my work' });
     await panel.getByRole('textbox', { name: 'Your question' }).fill('Hello');
     await panel.getByRole('button', { name: 'Ask', exact: true }).click();
@@ -290,7 +290,7 @@ test.describe('Assistant review fixes', () => {
   test('typing / or Ctrl+K inside a text field does not open the panel', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Keyboard shortcuts are a desktop interaction.');
     await page.goto('/');
-    await page.getByRole('banner').getByRole('button', { name: 'Ask about my work' }).click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' }).click();
     const panel = page.getByRole('dialog', { name: 'Ask about my work' });
     const input = panel.getByRole('textbox', { name: 'Your question' });
     await input.press('/');

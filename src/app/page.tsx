@@ -5,7 +5,7 @@ import { ServicesSheet } from '@/components/home/ServicesSheet';
 import { WorkSheet } from '@/components/home/WorkSheet';
 import { Intro } from '@/components/Intro';
 import sheetStyles from '@/components/sheet/Sheet.module.css';
-import { SiteHeader } from '@/components/SiteHeader';
+import { SitePills } from '@/components/pills/SitePills';
 import { SkipLink } from '@/components/SkipLink';
 import { categoryLabels, projects } from '@/data/projects';
 import { site } from '@/data/site';
@@ -57,7 +57,7 @@ export default function HomePage() {
   return (
     <>
       <SkipLink />
-      <SiteHeader />
+      <SitePills onHome />
       <main id="main-content" className={cn(sheetStyles.sheetGround, sheetStyles.sheetSet)}>
         <Intro />
         <WorkSheet />

@@ -37,8 +37,8 @@ function problemText(problem: Problem): string {
   }
 }
 
-/** "Ask about my work": a header button and a dialog that answers from the site and acts on the page. */
-export function AskPanel() {
+/** "Ask about my work": a button and a dialog that answers from the site and acts on the page. */
+export function AskPanel({ triggerClassName }: { triggerClassName?: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -124,7 +124,7 @@ export function AskPanel() {
 
   return (
     <>
-      <button ref={triggerRef} type="button" className={styles.trigger} aria-label="Ask about my work" aria-keyshortcuts="/ Control+K" onClick={open}>
+      <button ref={triggerRef} type="button" className={triggerClassName ?? styles.trigger} aria-label="Ask about my work" aria-keyshortcuts="/ Control+K" onClick={open}>
         <MessageSquareText aria-hidden size={18} />
         <span className={styles.triggerText}>Ask</span>
       </button>
