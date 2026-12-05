@@ -1,4 +1,4 @@
-import { caseStudies, projects } from '@/data/projects';
+import { caseStudies, featuredSoftware, featuredWebsite, projects } from '@/data/projects';
 import { site } from '@/data/site';
 import { openInquiry } from '../inquiry/open';
 import type { AskAction } from '@/lib/ask/gemini';
@@ -26,27 +26,8 @@ export function actionLabel(action: AskAction): string {
   }
 }
 
-/** The hero listens for this event; a pending choice survives a navigation home through sessionStorage. */
-/** Storage can be blocked (privacy settings); a lost choice only means the hero keeps its current window. */
-export function rememberHeroFocus(id: string) {
-  try {
-    sessionStorage.setItem(HERO_FOCUS_KEY, id);
-  } catch {
-    // Storage blocked: navigate home without the choice.
-  }
-}
-
-export function takeHeroFocus(): string | null {
-  try {
-    const id = sessionStorage.getItem(HERO_FOCUS_KEY);
-    sessionStorage.removeItem(HERO_FOCUS_KEY);
-    return id;
-  } catch {
-    return null;
-  }
-}
-export const HERO_FOCUS_EVENT = 'hero:focus';
-export const HERO_FOCUS_KEY = 'hero:focus';
+/** Each demo lives in its case study, in the section after the introduction. */
+const demoHref = (id: 'software' | 'web') => `${id === 'software' ? featuredSoftware.caseStudy : featuredWebsite.caseStudy}#try`;
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -58,14 +39,10 @@ export function runAction(action: AskAction, onHome: boolean, push: (href: strin
   };
   switch (action.type) {
     case 'show_section':
+      if (action.id === 'work') return push('/work');
       return onHome ? scrollTo(action.id) : push(`/#${action.id}`);
     case 'focus_demo':
-      if (onHome) {
-        window.dispatchEvent(new CustomEvent(HERO_FOCUS_EVENT, { detail: action.id }));
-        return scrollTo('top');
-      }
-      rememberHeroFocus(action.id);
-      return push('/');
+      return push(demoHref(action.id));
     case 'open_project': {
       const study = caseStudies.find((p) => p.slug === action.slug);
       return push(study ? study.caseStudy : `/work#work-${action.slug}`);

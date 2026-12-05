@@ -313,7 +313,8 @@ test.describe('Case studies without JavaScript', () => {
       await expect(page.locator('#contact a[href^="mailto:"]').first()).toBeVisible();
     }
     await page.goto('/work/rowszeins-delight');
-    for (const step of traceSteps) await expect(page.getByText(step.title)).toBeVisible();
+    // The live demo's logic sheet repeats the step titles, hidden from assistive technology; the trace's are headings.
+    for (const step of traceSteps) await expect(page.getByRole('heading', { name: step.title })).toBeVisible();
   });
 });
 
@@ -461,11 +462,14 @@ test.describe('Case studies: interactive pieces', () => {
     }
   });
 
-  test('the piece comes right after the page header', async ({ page }) => {
+  test('the live demo comes right after the page header, then the piece', async ({ page }) => {
     for (const [project, id] of [[featuredSoftware, 'tour'], [featuredWebsite, 'preview']] as const) {
       await page.goto(project.caseStudy!);
-      const previous = await page.locator(`#${id}`).evaluate((section) => section.previousElementSibling?.tagName);
-      expect(previous, id).toBe('HEADER');
+      const before = await page.locator(`#${id}`).evaluate((section) => {
+        const demo = section.previousElementSibling;
+        return [demo?.id, demo?.previousElementSibling?.tagName];
+      });
+      expect(before, id).toEqual(['try', 'HEADER']);
     }
   });
 

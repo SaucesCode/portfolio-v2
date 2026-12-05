@@ -1,0 +1,112 @@
+/*
+ * A live demo in its case study: the section's heading and a line about it on the left, the demo's
+ * window and its controls on the right from laptop width, one above the other below that. From laptop
+ * width the window is sized to the screen's height, as the open stack's poses in
+ * RowszeinLiveDemo.module.css are drawn for, so the window and its controls fit on one screen.
+ */
+.demo {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Below laptop width the window leaves room on its right for the open stack's sheets, which step that way. */
+.window {
+  position: relative;
+  margin-top: 2.5rem;
+  margin-right: 8%;
+}
+
+/*
+ * The open stack is a focus state: the copy steps back and the stack spreads over it using
+ * transforms only, so nothing reflows. The controls stay as they are.
+ */
+.copy {
+  transition: opacity var(--dur-component) var(--ease-out);
+}
+
+.demo[data-stack='open'] .copy {
+  opacity: 0.15;
+}
+
+.demo[data-stack='open'] .window {
+  z-index: 3;
+}
+
+/*
+ * The controls, shown once the demo is ready. With JavaScript (flagged before first paint in the
+ * root layout) the row's space is reserved, so their arrival moves nothing; without it the row
+ * takes no space.
+ */
+.tryRow {
+  display: grid;
+}
+
+.stackToggle {
+  justify-self: start;
+  margin-bottom: 0.75rem;
+}
+
+/* From the phone breakpoint up, the stack's button shares the sale controls' heading row, at its far end. */
+@media (min-width: 37.5rem) {
+  .tryRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .tryRow > * {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .tryRow > .stackToggle {
+    z-index: 1;
+    grid-column: 2;
+    align-self: start;
+    margin-bottom: 0;
+  }
+}
+
+:global(html[data-js]) .tryRow {
+  min-height: 16.5rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 37.5rem) {
+  :global(html[data-js]) .tryRow {
+    min-height: 8rem;
+  }
+}
+
+/* From 1280px the products fit on one row under their heading row. */
+@media (min-width: 80rem) {
+  :global(html[data-js]) .tryRow {
+    min-height: 6rem;
+    margin-top: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .demo {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+
+  .copy {
+    grid-column: 1 / span 5;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+
+  .window {
+    grid-column: 7 / span 6;
+    grid-row: 1;
+    justify-self: end;
+    width: max(44%, min(100%, calc((100svh - 36rem) * 1.6)));
+    margin: 0;
+  }
+
+  .tryRow {
+    grid-column: 7 / span 6;
+    grid-row: 2;
+  }
+}

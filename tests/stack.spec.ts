@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { featuredSoftware, featuredWebsite } from '../src/data/projects';
+import { featuredSoftware } from '../src/data/projects';
 import { demoIngredients } from '../src/data/rowszein-demo';
 import { tableGroups, traceSteps } from '../src/data/rowszein-trace';
 import { formatStock, initialState, recordSale } from '../src/lib/rowszein-demo';
@@ -7,7 +7,17 @@ import { formatStock, initialState, recordSale } from '../src/lib/rowszein-demo'
 const CLOSED = 'See what’s underneath';
 const OPEN = 'Put it back together';
 
-const hero = (page: Page) => page.locator('[data-active][data-entrance]');
+/** The live demo in the Rowszein’s Delight case study, and the page scrolled to it. */
+const TRY = `${featuredSoftware.caseStudy}#try`;
+const demo = (page: Page) => page.locator('[data-demo="rowszein"]');
+const demoWindow = (page: Page) => page.locator('#try [data-window]');
+/** Loads the demo fresh: going to the same address with a hash again would not reload the page. */
+/** Where the content before the demo's section ends: the open stack may rise into the section's top margin, never over that. */
+const above = (page: Page) => page.locator('#try').evaluate((el) => el.previousElementSibling!.getBoundingClientRect().bottom);
+const visit = async (page: Page) => {
+  await page.goto('about:blank');
+  await page.goto(TRY);
+};
 const scene = (page: Page) => page.locator('[data-stack-scene]');
 const toggle = (page: Page) => page.getByRole('button', { name: new RegExp(`${CLOSED}|${OPEN}`) });
 const layer = (page: Page, id: string) => page.locator(`[data-layer="${id}"]`);
@@ -29,9 +39,9 @@ const skipPeek = (page: Page) => page.addInitScript(() => sessionStorage.setItem
 
 test.describe('The software stack', () => {
   test.beforeEach(async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Desktop hero; phones are covered by the overflow check below.');
+    test.skip(isMobile, 'Desktop layout; phones are covered by the overflow check below.');
     await skipPeek(page);
-    await page.goto('/');
+    await visit(page);
     await ready(page);
   });
 
@@ -40,10 +50,8 @@ test.describe('The software stack', () => {
     await expect(toggle(page)).not.toHaveAttribute('aria-pressed');
     expect(await scene(page).evaluate((el) => getComputedStyle(el).transform)).not.toBe('none');
     await expect
-      .poll(() => page.locator('[data-role]').evaluateAll((els) => els.map((el) => getComputedStyle(el).transform)), {
-        timeout: 4000,
-      })
-      .toEqual(['none', 'none']);
+      .poll(() => demoWindow(page).evaluate((el) => getComputedStyle(el).transform), { timeout: 4000 })
+      .toBe('none');
     expect(await layer(page, 'design').evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
   });
 
@@ -51,13 +59,13 @@ test.describe('The software stack', () => {
     await toggle(page).click();
     await expect(toggle(page)).toHaveAccessibleName(OPEN);
     await expect(toggle(page)).not.toHaveAttribute('aria-pressed');
-    await expect(hero(page)).toHaveAttribute('data-stack', 'open');
+    await expect(demo(page)).toHaveAttribute('data-stack', 'open');
     await expect(scene(page)).toHaveAttribute('data-open', 'true');
 
     await toggle(page).focus();
     await page.keyboard.press('Space');
     await expect(toggle(page)).toHaveAccessibleName(CLOSED);
-    await expect(hero(page)).toHaveAttribute('data-stack', 'closed');
+    await expect(demo(page)).toHaveAttribute('data-stack', 'closed');
     await expect(scene(page)).toHaveAttribute('data-open', 'false');
 
     await page.keyboard.press('Enter');
@@ -74,9 +82,9 @@ test.describe('The software stack', () => {
     await expect(scene(page)).toHaveAttribute('data-open', 'true');
   });
 
-  test('opening never changes the hero’s layout size', async ({ page }) => {
+  test('opening never changes the demo’s layout size', async ({ page }) => {
     const size = () =>
-      hero(page).evaluate((el) => {
+      demo(page).evaluate((el) => {
         const { width, height } = el.getBoundingClientRect();
         return { width, height };
       });
@@ -86,39 +94,8 @@ test.describe('The software stack', () => {
     expect(await size()).toEqual(closed);
   });
 
-  test('switching to Websites closes the stack and clears the focus state', async ({ page }) => {
-    await toggle(page).click();
-    await expect(hero(page)).toHaveAttribute('data-stack', 'open');
-    await settled(page);
-    await page.getByRole('radio', { name: new RegExp(featuredWebsite.title) }).click();
-    // The handoff flies the windows; the stack closes at once rather than sweeping its sheets across the hero.
-    const stackMotion = await page.evaluate(() =>
-      document
-        .getAnimations()
-        .filter((animation) => {
-          const target = (animation.effect as KeyframeEffect | null)?.target;
-          return target?.matches('[data-stack-scene], [data-stack-labels], [data-layer], [data-label-for], [data-label-for] > *');
-        })
-        .map((animation) => (animation instanceof CSSTransition ? animation.transitionProperty : 'animation')),
-    );
-    expect(stackMotion).toEqual([]);
-    await expect(toggle(page)).toHaveCount(0);
-    await expect(hero(page)).not.toHaveAttribute('data-stack', 'open');
-    await expect
-      .poll(() =>
-        hero(page)
-          .locator(':scope > [class*="copy"]')
-          .evaluate((el) => getComputedStyle(el).opacity),
-      )
-      .toBe('1');
-
-    await page.getByRole('radio', { name: new RegExp(featuredSoftware.title) }).click();
-    await expect(toggle(page)).toHaveAccessibleName(CLOSED);
-    await expect(scene(page)).toHaveAttribute('data-open', 'false');
-  });
-
-  test('while open, the dimmed hero copy leaves the tab order', async ({ page }) => {
-    const copy = hero(page).locator(':scope > [class*="copy"]');
+  test('while open, the dimmed copy beside the demo leaves the tab order', async ({ page }) => {
+    const copy = demo(page).locator(':scope > [class*="copy"]');
     await toggle(page).click();
     await expect(copy).toHaveAttribute('inert', '');
     await toggle(page).focus();
@@ -128,11 +105,11 @@ test.describe('The software stack', () => {
     }
     await toggle(page).click();
     await expect(copy).not.toHaveAttribute('inert');
-    await expect(copy.getByRole('link', { name: 'Explore my work' })).toBeVisible();
+    await expect(copy.getByRole('heading', { level: 2 })).toBeVisible();
   });
 
   test('opening tells a screen reader what the layers show, and closing says so', async ({ page }) => {
-    const status = hero(page).getByRole('status');
+    const status = demo(page).getByRole('status');
     await toggle(page).click();
     await expect(status).toContainText('Opened into four layers');
     for (const step of traceSteps) await expect(status).toContainText(step.title);
@@ -161,7 +138,7 @@ test.describe('The software stack', () => {
       });
     const moved = (from: number[], to: number[]) => Math.max(...from.map((value, i) => Math.abs(value - to[i])));
     await expect
-      .poll(() => page.locator('[data-id="software"]').evaluate((el) => getComputedStyle(el).transform), { timeout: 4000 })
+      .poll(() => demoWindow(page).evaluate((el) => getComputedStyle(el).transform), { timeout: 4000 })
       .toBe('none');
 
     for (const open of [false, true]) {
@@ -204,12 +181,12 @@ test.describe('A sale through the stack', () => {
   const lit = (page: Page) => layer(page, 'logic').locator('[data-lit="true"]');
   const card = (page: Page, table: string) => layer(page, 'data').locator(`[data-table="${table}"]`);
   const flour = (page: Page) => card(page, 'Ingredient').locator('li', { hasText: 'All-purpose flour' }).innerText();
-  const status = (page: Page) => hero(page).getByRole('status');
+  const status = (page: Page) => demo(page).getByRole('status');
 
   test.beforeEach(async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Desktop hero; the flow is the same on phones.');
+    test.skip(isMobile, 'Desktop layout; the flow is the same on phones.');
     await skipPeek(page);
-    await page.goto('/');
+    await visit(page);
     await ready(page);
   });
 
@@ -357,7 +334,7 @@ test.describe('A sale through the stack', () => {
 });
 
 test.describe('The software stack at every size', () => {
-  test('with the stack open, the switch and sale buttons stay on screen at laptop sizes', async ({ page, isMobile }) => {
+  test('with the stack open, the toggle and sale buttons stay on screen at laptop sizes', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Laptop heights.');
     await skipPeek(page);
     for (const [width, height] of [
@@ -367,17 +344,17 @@ test.describe('The software stack at every size', () => {
       [1440, 900],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.goto('/');
+      await visit(page);
       await ready(page);
       await toggle(page).click();
       await expect(scene(page)).toHaveAttribute('data-open', 'true');
-      const heroBottom = await page.evaluate(() => {
+      const controlsBottom = await page.evaluate(() => {
         const last = [
-          ...document.querySelectorAll('[class*="tryRow"] button, [role="radiogroup"][aria-label="Show a discipline"]'),
+          ...document.querySelectorAll('[class*="tryRow"] button'),
         ];
         return Math.max(...last.map((el) => el.getBoundingClientRect().bottom));
       });
-      expect(heroBottom, `hero controls at ${width}x${height}`).toBeLessThanOrEqual(height);
+      expect(controlsBottom, `demo controls at ${width}x${height}`).toBeLessThanOrEqual(height);
     }
   });
 
@@ -385,7 +362,7 @@ test.describe('The software stack at every size', () => {
     await skipPeek(page);
     for (const width of [320, 375, 768, 1280, 1440]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto('/');
+      await visit(page);
       await ready(page);
       await toggle(page).click();
       await settled(page);
@@ -401,11 +378,11 @@ test.describe('The one-time peek', () => {
   const pastPeek = (page: Page) => page.waitForTimeout(1800);
 
   test.beforeEach(({ isMobile }) => {
-    test.skip(isMobile, 'Desktop hero; the peek is the same on phones.');
+    test.skip(isMobile, 'Desktop layout; the peek is the same on phones.');
   });
 
   test('the stack peeks once per visit', async ({ page }) => {
-    await page.goto('/');
+    await visit(page);
     await ready(page);
     await expect(peeking(page)).toBeAttached({ timeout: 3000 });
     await expect(scene(page)).toHaveAttribute('data-peek', 'false', { timeout: 3000 });
@@ -417,21 +394,21 @@ test.describe('The one-time peek', () => {
     await expect(peeking(page)).toHaveCount(0);
   });
 
-  test('a visit that starts below the hero keeps the peek until the stack is in view', async ({ page }) => {
-    await page.goto('/#contact');
+  test('a visit that starts above the demo keeps the peek until the stack is in view', async ({ page }) => {
+    await page.goto(featuredSoftware.caseStudy!);
     await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
-    await expect.poll(() => page.evaluate(() => scrollY > innerHeight)).toBe(true);
+    await expect(demoWindow(page)).not.toBeInViewport();
     await pastPeek(page);
     await expect(peeking(page)).toHaveCount(0);
     expect(await peekedKey(page)).toBeNull();
 
-    await page.locator('[data-id="software"]').scrollIntoViewIfNeeded();
+    await demoWindow(page).scrollIntoViewIfNeeded();
     await expect(peeking(page)).toBeAttached({ timeout: 3000 });
     expect(await peekedKey(page)).toBe('1');
   });
 
   test('the peek lifts the closed layers apart and settles back', async ({ page }) => {
-    await page.goto('/');
+    await visit(page);
     await ready(page);
     await expect(peeking(page)).toBeAttached({ timeout: 3000 });
     await expect
@@ -444,28 +421,18 @@ test.describe('The one-time peek', () => {
 
   test('no peek under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await visit(page);
     await ready(page);
     await pastPeek(page);
     await expect(peeking(page)).toHaveCount(0);
   });
 
-  test('an early switch to Websites cancels the peek and the handoff still lands', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
-    await page.getByRole('radio', { name: new RegExp(featuredWebsite.title) }).click();
-    await pastPeek(page);
-    await expect(peeking(page)).toHaveCount(0);
-    await expect(page.locator('[data-id="web"]')).toHaveAttribute('data-role', 'primary');
-  });
-
   test('an early sale cancels the peek', async ({ page }) => {
-    await page.goto('/');
+    await visit(page);
     await ready(page);
     await page.getByRole('group', { name: 'Try Rowszein’s Delight' }).getByRole('button', { name: /Sell 1 Ube Cream/ }).click();
     await pastPeek(page);
     await expect(peeking(page)).toHaveCount(0);
-    await expect(page.locator('[data-id="software"]')).toHaveAttribute('data-role', 'primary');
   });
 
   test('the peek works where storage is blocked', async ({ page }) => {
@@ -474,7 +441,7 @@ test.describe('The one-time peek', () => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('storage blocked'); } });
     });
-    await page.goto('/');
+    await visit(page);
     await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
     await expect(peeking(page)).toBeAttached({ timeout: 3000 });
     await expect(scene(page)).toHaveAttribute('data-peek', 'false', { timeout: 3000 });
@@ -500,14 +467,14 @@ test.describe('The stack on phones and under reduced motion', () => {
     await layer(page, 'interface').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await settled(page);
     await expect
-      .poll(() => page.locator('[data-id="software"]').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).isIdentity))
+      .poll(() => demoWindow(page).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).isIdentity))
       .toBe(true);
   };
 
   test('under reduced motion, opening fades instead of moving', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await skipPeek(page);
-    await page.goto('/');
+    await visit(page);
     await ready(page);
 
     const motion = () =>
@@ -572,7 +539,7 @@ test.describe('The stack on phones and under reduced motion', () => {
     await skipPeek(page);
     for (const width of [320, 375, 390]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.goto('/');
+      await visit(page);
       await ready(page);
       await toggle(page).click();
       await expect(scene(page)).toHaveAttribute('data-open', 'true');
@@ -607,7 +574,7 @@ test.describe('The stack on phones and under reduced motion', () => {
     }
   });
 
-  test('between phone and tablet sizes the open stack stays inside the hero', async ({ page, isMobile }) => {
+  test('between phone and tablet sizes the open stack stays inside the demo', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Small-tablet widths.');
     await skipPeek(page);
     for (const [width, height] of [
@@ -615,20 +582,20 @@ test.describe('The stack on phones and under reduced motion', () => {
       [700, 1000],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.goto('/');
+      await visit(page);
       await ready(page);
       await toggle(page).click();
       await expect(scene(page)).toHaveAttribute('data-open', 'true');
       await inView(page);
       expect(await noOverflow(page), `overflow at ${width}px`).toBe(true);
       const stack = await drawn(page);
-      const box = await hero(page).evaluate((el) => {
+      const box = await demo(page).evaluate((el) => {
         const { left, right, top, bottom } = el.getBoundingClientRect();
         return { left, right, top, bottom };
       });
       expect(stack.left, `left at ${width}px`).toBeGreaterThanOrEqual(box.left);
       expect(stack.right, `right at ${width}px`).toBeLessThanOrEqual(box.right);
-      expect(stack.top, `top at ${width}px`).toBeGreaterThanOrEqual(box.top);
+      expect(stack.top, `top at ${width}px`).toBeGreaterThanOrEqual(await above(page));
       expect(stack.bottom, `bottom at ${width}px`).toBeLessThanOrEqual(box.bottom);
       const parts = await page.evaluate(() =>
         [...document.querySelectorAll('[data-layer], [data-label-for] > *')].map((el) => {
@@ -643,7 +610,7 @@ test.describe('The stack on phones and under reduced motion', () => {
     }
   });
 
-  test('on desktop screens the table names keep clear of the logic sheet, inside the hero', async ({ page, isMobile }) => {
+  test('on desktop screens the table names keep clear of the logic sheet, inside the demo', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Desktop widths.');
     await skipPeek(page);
     for (const [width, height] of [
@@ -655,7 +622,7 @@ test.describe('The stack on phones and under reduced motion', () => {
       [2560, 1440],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.goto('/');
+      await visit(page);
       await ready(page);
       await toggle(page).click();
       await expect(scene(page)).toHaveAttribute('data-open', 'true');
@@ -703,7 +670,7 @@ test.describe('The stack on phones and under reduced motion', () => {
         expect(clear, `${table} clear of the logic sheet at ${width}x${height}`).toBeGreaterThanOrEqual(10);
       }
       const stack = await drawn(page);
-      const box = await hero(page).evaluate((el) => {
+      const box = await demo(page).evaluate((el) => {
         const { left, right } = el.getBoundingClientRect();
         return { left, right };
       });
@@ -712,11 +679,11 @@ test.describe('The stack on phones and under reduced motion', () => {
     }
   });
 
-  test('resizing while open keeps the stack inside the hero', async ({ page, isMobile }) => {
+  test('resizing while open keeps the stack inside the demo', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Starts at a laptop size.');
     await skipPeek(page);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await visit(page);
     await ready(page);
     await toggle(page).click();
     await settled(page);
@@ -724,13 +691,13 @@ test.describe('The stack on phones and under reduced motion', () => {
     await inView(page);
     expect(await noOverflow(page)).toBe(true);
     const stack = await drawn(page);
-    const box = await hero(page).evaluate((el) => {
+    const box = await demo(page).evaluate((el) => {
       const { left, right, top, bottom } = el.getBoundingClientRect();
       return { left, right, top, bottom };
     });
     expect(stack.left).toBeGreaterThanOrEqual(box.left);
     expect(stack.right).toBeLessThanOrEqual(box.right);
-    expect(stack.top).toBeGreaterThanOrEqual(box.top);
+    expect(stack.top).toBeGreaterThanOrEqual(await above(page));
     expect(stack.bottom).toBeLessThanOrEqual(box.bottom);
   });
 });

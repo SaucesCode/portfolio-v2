@@ -176,15 +176,15 @@ test.describe('Ask about my work panel', () => {
     await expect(page).toHaveURL(/\/#process$/);
   });
 
-  test('a work action scrolls to the work sheet', async ({ page }) => {
+  test('a work action opens the work page', async ({ page }) => {
     await answerWith(page, 200, { answer: 'Here is the work.', actions: [{ type: 'show_section', id: 'work' }] });
     await page.goto('/');
     await trigger(page).click();
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill('What have you built?');
     await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
     await panel(page).getByRole('button', { name: 'Show the work' }).click();
-    await expect(page).toHaveURL(/\/#work$/);
-    await expect(page.locator('#work')).toBeInViewport();
+    await expect(page).toHaveURL(/\/work$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
   test('a project without a case study opens its entry on the work page', async ({ page }) => {
@@ -199,15 +199,21 @@ test.describe('Ask about my work panel', () => {
     await expect(page.locator(`#work-${project.slug}`)).toBeInViewport();
   });
 
-  test('a demo action switches the hero', async ({ page }) => {
-    await answerWith(page, 200, { answer: 'Try it here.', actions: [{ type: 'focus_demo', id: 'web' }] });
-    await page.goto('/');
-    await trigger(page).click();
-    await panel(page).getByRole('textbox', { name: 'Your question' }).fill('Show me a website');
-    await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
-    await panel(page).getByRole('button', { name: 'Try the website demo' }).click();
-    await expect(page.getByRole('radio', { name: /Thread & Form/ })).toHaveAttribute('aria-checked', 'true');
-  });
+  for (const [id, label, url] of [
+    ['web', 'Try the website demo', '/work/thread-and-form#try'],
+    ['software', 'Try the software demo', '/work/rowszeins-delight#try'],
+  ] as const) {
+    test(`a ${id} demo action opens that demo in its case study`, async ({ page }) => {
+      await answerWith(page, 200, { answer: 'Try it here.', actions: [{ type: 'focus_demo', id }] });
+      await page.goto('/');
+      await trigger(page).click();
+      await panel(page).getByRole('textbox', { name: 'Your question' }).fill('Show me a demo');
+      await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
+      await panel(page).getByRole('button', { name: label }).click();
+      await expect(page).toHaveURL(new RegExp(`${url}$`));
+      await expect(page.locator('#try')).toBeInViewport();
+    });
+  }
 
   for (const [status, body, text] of [
     [429, { state: 'limited', retryAfterSeconds: 240 }, 'Try again in 4 minutes'],

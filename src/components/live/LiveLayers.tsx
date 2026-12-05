@@ -8,7 +8,7 @@ import { LiveTheme } from './LiveTheme';
 import type { RecentSale } from './useRowszeinDemo';
 
 // Loaded with next/dynamic, so these mount only when their code has arrived. onReady fires from
-// inside, once the demo has rendered and its fonts have loaded, and the hero swaps it in.
+// inside, once the demo has rendered and its fonts have loaded, and the demo swaps it in.
 
 /** Calls back once the fonts the page has started loading are ready, or after 1.5 s at most. */
 function useFontsReady(): boolean {

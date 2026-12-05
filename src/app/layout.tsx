@@ -156,10 +156,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     // data-scroll-behavior lets Next.js switch smooth scrolling off while it changes pages, so a
     // new page opens at its top instead of scrolling there; in-page links still scroll smoothly.
-    // The hero's inline script marks <html> (data-js, and an early tap) before React loads, so its
-    // attributes legitimately differ from the server HTML; this applies to <html> alone, not its children.
+    // The inline script below marks <html> with data-js before React loads (the live demos reserve
+    // their controls' space with it), so its attributes legitimately differ from the server HTML;
+    // this applies to <html> alone, not its children.
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${archivo.variable} ${plexMono.variable} ${jakarta.variable} ${newsreader.variable} ${playfairLive.variable}`}>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.js=''" }} />
         {children}
         <InstantHistoryScroll />
         <InquiryPanel />

@@ -1,0 +1,47 @@
+.frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-frame);
+  background: var(--chalk);
+  box-shadow: var(--shadow-hang);
+}
+
+.frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The live demo sits over the screenshot and fades in only once it has rendered. */
+.live {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-component) var(--ease-out);
+}
+
+.live[data-live='ready'] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live {
+    transition: none;
+  }
+}
+
+.badge {
+  position: absolute;
+  right: 0.625rem;
+  bottom: 0.625rem;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 999px;
+  background: rgb(20 22 25 / 0.82);
+  color: #f4f4f0;
+  font-size: 0.6875rem;
+  font-weight: 500;
+}

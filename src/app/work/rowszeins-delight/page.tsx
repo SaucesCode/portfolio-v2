@@ -6,6 +6,7 @@ import { ApplicationWalkthrough } from '@/components/ApplicationWalkthrough';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Contact } from '@/components/Contact';
 import { ExternalLink } from '@/components/ExternalLink';
+import { RowszeinLiveDemo } from '@/components/live/RowszeinLiveDemo';
 import { Morph, morphName } from '@/components/Morph';
 import { getCaseStudy, rowszeinScreen, type WalkthroughStep } from '@/data/projects';
 import { caseStudyJsonLd, caseStudyMetadata, jsonLdScript } from '@/lib/case-study';
@@ -175,6 +176,20 @@ export default function RowszeinCaseStudy() {
             </figcaption>
           </figure>
         </header>
+
+        {/* Try it ------------------------------------------------------------ */}
+        <section id="try" aria-labelledby="try-title" className="mx-auto mt-24 max-w-[90rem] scroll-mt-24 px-4 sm:mt-36 sm:px-6 lg:px-10">
+          <RowszeinLiveDemo>
+            <h2 id="try-title" className={sectionTitle}>
+              Try it: record a sale
+            </h2>
+            <p className="mt-4 max-w-[44ch] text-lg leading-relaxed text-graphite">
+              Record a sale and the figures, the stock and the newest sale change on the dashboard. Then open it up to
+              see the design, the logic and the tables underneath. It runs in your browser on sample data, and nothing
+              is saved.
+            </p>
+          </RowszeinLiveDemo>
+        </section>
 
         {/* The guided tour -------------------------------------------------- */}
         <section id="tour" aria-labelledby="tour-title" className="mx-auto mt-24 max-w-[90rem] scroll-mt-24 px-4 sm:mt-36 sm:px-6 lg:px-10">

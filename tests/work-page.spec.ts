@@ -174,3 +174,29 @@ test.describe('Work gallery', () => {
     await expect(trigger).toBeFocused();
   });
 });
+
+test.describe('Preview dialog on a small phone', () => {
+  test('the preview dialog is usable on a small phone', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Small-screen dialog check.');
+    await page.setViewportSize({ width: 344, height: 640 });
+    await page.goto('/work');
+    const project = others.find((p) => p.captures)!;
+    await page.getByRole('button', { name: `View the full ${project.title} page` }).click();
+    const dialog = page.getByRole('dialog', { name: project.title });
+    await expect(dialog).toBeVisible();
+    const close = dialog.getByRole('button', { name: 'Close preview' });
+    // Measure once the sheet has finished growing out of its card.
+    await expect.poll(() => dialog.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+    await expect(close).toBeInViewport();
+    const closeBox = (await close.boundingBox())!;
+    expect(closeBox.height).toBeGreaterThanOrEqual(44);
+    const fits = await dialog.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight;
+    });
+    expect(fits).toBe(true);
+    await expect(dialog.getByRole('slider')).toHaveAttribute('aria-disabled', 'false', { timeout: 20_000 });
+    await close.click();
+    await expect(dialog).toBeHidden();
+  });
+});

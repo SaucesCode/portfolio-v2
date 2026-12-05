@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { caseStudies, featuredSoftware, featuredWebsite, projects } from '../src/data/projects';
 import { services } from '../src/data/services';
 import { site } from '../src/data/site';

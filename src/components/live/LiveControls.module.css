@@ -1,4 +1,4 @@
-/* Controls for the live hero demos. They belong to the portfolio, so they use its tokens, not the demo's. */
+/* Controls for the live demos. They belong to the portfolio, so they use its tokens, not the demo's. */
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -79,7 +79,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Small laptops: the hero's control column is narrow, so the three products keep to one row. */
+/* Small laptops: the demo's control column is narrow, so the three products keep to one row. */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .options {
     gap: 0.375rem;

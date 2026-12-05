@@ -7,6 +7,7 @@ import { ButtonLink } from '@/components/ButtonLink';
 import { FullLengthViewer } from '@/components/FullLengthViewer';
 import { Contact } from '@/components/Contact';
 import { ExternalLink } from '@/components/ExternalLink';
+import { ThreadAndFormLiveDemo } from '@/components/live/ThreadAndFormLiveDemo';
 import { Morph, morphName } from '@/components/Morph';
 import { getCaseStudy, type Shot } from '@/data/projects';
 import {
@@ -193,6 +194,19 @@ export default function ThreadAndFormCaseStudy() {
             </figcaption>
           </figure>
         </header>
+
+        {/* Try it ------------------------------------------------------------ */}
+        <section id="try" aria-labelledby="try-title" className="mx-auto mt-24 max-w-[90rem] scroll-mt-24 px-4 sm:mt-36 sm:px-6 lg:px-10">
+          <ThreadAndFormLiveDemo>
+            <h2 id="try-title" className={sectionTitle}>
+              Try it: restyle the storefront
+            </h2>
+            <p className="mt-4 max-w-[44ch] text-lg leading-relaxed">
+              Pick a colour preset and a type pairing and the storefront restyles as you choose. The colours are the
+              theme’s own tokens; it runs in your browser.
+            </p>
+          </ThreadAndFormLiveDemo>
+        </section>
 
         {/* The full-length preview ----------------------------------------- */}
         <section id="preview" aria-labelledby="preview-title" className="mx-auto mt-24 max-w-[90rem] scroll-mt-24 px-4 sm:mt-36 sm:px-6 lg:px-10">
