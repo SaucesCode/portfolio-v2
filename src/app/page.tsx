@@ -2,8 +2,7 @@ import { AboutContactSheet } from '@/components/home/AboutContactSheet';
 import { LegacyHash } from '@/components/home/LegacyHash';
 import { ProcessSheet } from '@/components/home/ProcessSheet';
 import { ServicesSheet } from '@/components/home/ServicesSheet';
-import { WorkSheet } from '@/components/home/WorkSheet';
-import { Intro } from '@/components/Intro';
+import { ProjectIndex } from '@/components/index/ProjectIndex';
 import sheetStyles from '@/components/sheet/Sheet.module.css';
 import { SitePills } from '@/components/pills/SitePills';
 import { SkipLink } from '@/components/SkipLink';
@@ -58,12 +57,13 @@ export default function HomePage() {
     <>
       <SkipLink />
       <SitePills onHome />
-      <main id="main-content" className={cn(sheetStyles.sheetGround, sheetStyles.sheetSet)}>
-        <Intro />
-        <WorkSheet />
-        <ServicesSheet />
-        <ProcessSheet />
-        <AboutContactSheet />
+      <main id="main-content">
+        <ProjectIndex />
+        <div className={cn(sheetStyles.sheetGround, sheetStyles.sheetSet)}>
+          <ServicesSheet />
+          <ProcessSheet />
+          <AboutContactSheet />
+        </div>
       </main>
       <LegacyHash />
       <script

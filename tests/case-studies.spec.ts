@@ -179,13 +179,12 @@ test.describe('Case studies: content and SEO', () => {
 test.describe('Case studies: navigation', () => {
   test('the homepage links to every case study, and back and forward work', async ({ page }) => {
     await page.goto('/');
-    // Each case study is a project sheet on the work sheet.
     for (const project of caseStudies) {
-      await expect(page.locator('#work').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
+      await expect(page.locator('#index').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
     }
 
     const first = caseStudies[0];
-    const link = page.locator(`#work a[href="${first.caseStudy}"]`);
+    const link = page.locator(`#index a[href="${first.caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     const scrollBefore = await page.evaluate(() => scrollY);
     await link.click();
@@ -221,7 +220,7 @@ test.describe('Case studies: navigation', () => {
   test('following a case study link moves the project frame into place', async ({ page, browserName, isMobile }) => {
     test.skip(browserName !== 'chromium' || isMobile, 'Checked where view transitions are supported, at desktop size.');
     await page.goto('/');
-    const link = page.locator(`#work a[href="${caseStudies[0].caseStudy}"]`);
+    const link = page.locator(`#index a[href="${caseStudies[0].caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     await recordViewTransitions(page);
     await link.click();
@@ -234,7 +233,7 @@ test.describe('Case studies: navigation', () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto('/');
-    const link = page.locator(`#work a[href="${caseStudies[1].caseStudy}"]`);
+    const link = page.locator(`#index a[href="${caseStudies[1].caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     await recordViewTransitions(page);
     await link.click();
@@ -448,14 +447,6 @@ test.describe('Case studies: interactive pieces', () => {
   test('the Thread & Form case study opens with the full-length preview', async ({ page }) => {
     await page.goto(`${featuredWebsite.caseStudy}#preview`);
     await waitForFullPage(viewerSlider(page));
-  });
-
-  test('the hero’s tour and preview links go to the case studies', async ({ page }) => {
-    await page.goto('/');
-    const caption = page.locator('#main-content section').first().locator('[aria-live="polite"]').getByRole('link');
-    await expect(caption).toHaveAttribute('href', `${featuredSoftware.caseStudy}#tour`);
-    await page.getByRole('radio', { name: new RegExp(featuredWebsite.title) }).click();
-    await expect(caption).toHaveAttribute('href', `${featuredWebsite.caseStudy}#preview`);
   });
 
   test('each case study names its interactive piece before showing it, in reading and focus order', async ({ page }) => {

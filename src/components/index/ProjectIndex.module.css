@@ -1,0 +1,235 @@
+/*
+ * The index fills the first screen on tablets and up: names on the left, the slab on the right,
+ * the dial at the bottom centre and the statement bottom right. On phones it is one column in
+ * normal flow, with the slab stuck to the top while the page scrolls through the names.
+ */
+.index {
+  --pad: clamp(1rem, 3.2vw, 2.75rem);
+  --dial-height: 150px;
+  /* The longest name is about 14.2 em wide: the size is the smaller of what fits beside the slab and what fits ten rows high. */
+  --meta-room: 1.5rem;
+  --name-size: clamp(1.75rem, min(calc((67.5vw - 2 * var(--pad) - var(--meta-room)) / 14.2), calc((100svh - 16rem) / 9.6)), 4.75rem);
+  --slab-width: min(31vw, 62svh);
+
+  position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  background: var(--index-bg);
+  color: var(--index-ink);
+  transition:
+    background-color 450ms var(--ease-in-out),
+    color 450ms var(--ease-in-out);
+}
+
+.list {
+  position: absolute;
+  top: 5rem;
+  bottom: calc(var(--dial-height) + 1.5rem);
+  left: var(--pad);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* The label hangs beside the name without adding to the row's height. */
+.metaAnchor {
+  position: relative;
+  display: none;
+  width: 0;
+  align-self: stretch;
+}
+
+.row[hidden] {
+  display: none;
+}
+
+.name {
+  font-family: var(--font-sans);
+  font-size: var(--name-size);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--index-ink);
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.name[aria-current='true'] {
+  color: var(--index-ink);
+}
+
+.name:focus-visible {
+  outline: 2px solid var(--index-ink);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.meta {
+  position: absolute;
+  top: 0.2em;
+  left: 1rem;
+  width: 24ch;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+
+.row:has([aria-current='true']) .meta {
+  opacity: 1;
+  transform: none;
+}
+
+.dial {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.slab {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--pad) + 1.5vw);
+  width: var(--slab-width);
+  transform: translateY(-60%);
+}
+
+.caption {
+  margin: 1.75rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 75rem) {
+  .index {
+    --meta-room: 12.5rem;
+  }
+
+  .metaAnchor {
+    display: block;
+  }
+
+  .caption {
+    display: none;
+  }
+}
+
+.statement {
+  position: absolute;
+  right: var(--pad);
+  bottom: var(--pad);
+  /* Clear of the dial, which sits 170px either side of the centre plus its outer labels. */
+  max-width: min(34ch, calc(50vw - 15rem));
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: right;
+  text-wrap: pretty;
+}
+
+@media (max-width: 51.24rem) {
+  .index {
+    --dial-height: 124px;
+
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    padding: 0 var(--pad) 3.5rem;
+    /* Sticky needs the overflow left alone. */
+    overflow: visible;
+  }
+
+  .slab {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    order: 1;
+    right: auto;
+    width: auto;
+    margin-inline: calc(var(--pad) * -1);
+    padding: 4.5rem var(--pad) 0.75rem;
+    background: var(--index-bg);
+    transform: none;
+    transition: background-color 450ms var(--ease-in-out);
+  }
+
+  .slab > :first-child {
+    width: min(100%, 30rem);
+    margin-inline: auto;
+  }
+
+  .caption {
+    width: min(100%, 30rem);
+    margin: 1.5rem auto 0;
+  }
+
+  .dial {
+    position: static;
+    order: 2;
+    align-self: center;
+    margin-top: 3rem;
+    transform: none;
+  }
+
+  .list {
+    position: static;
+    order: 3;
+    display: block;
+    margin-top: 1rem;
+    padding-bottom: 32svh;
+  }
+
+  .row {
+    padding-block: 0.3rem;
+  }
+
+  /* At 110% width the longest name is about 12.6 em; it fits the column at every phone width. */
+  .name {
+    font-size: min(calc((100vw - 2 * var(--pad)) / 13), 3.375rem);
+    font-stretch: 110%;
+  }
+
+  .statement {
+    position: static;
+    max-width: 34ch;
+    order: 4;
+    font-size: 0.875rem;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .index,
+  .name,
+  .meta,
+  .slab {
+    transition: none;
+  }
+}

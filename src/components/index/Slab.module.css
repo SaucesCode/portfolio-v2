@@ -1,0 +1,103 @@
+/* The slab is a 16:10 box with two image faces and four thin edges in the project's ink. */
+.slab {
+  --depth: 10px;
+}
+
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  perspective: 1800px;
+}
+
+.tilt,
+.spin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* A slight resting turn toward the list, so the slab reads as an object, not a picture. */
+.tilt {
+  transform: rotateX(5deg) rotateY(-14deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--index-ink) 10%, var(--index-bg));
+  backface-visibility: hidden;
+  transform: translateZ(calc(var(--depth) / 2));
+}
+
+.back {
+  transform: rotateY(180deg) translateZ(calc(var(--depth) / 2));
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.matted .image {
+  object-fit: contain;
+  object-position: center;
+  padding: 6% 0;
+}
+
+.edge {
+  position: absolute;
+  background: var(--index-ink);
+  transition: background-color 450ms var(--ease-in-out);
+}
+
+.top,
+.bottom {
+  left: 0;
+  width: 100%;
+  height: var(--depth);
+}
+
+.top {
+  top: 0;
+  transform: translateY(-50%) rotateX(90deg);
+}
+
+.bottom {
+  bottom: 0;
+  transform: translateY(50%) rotateX(90deg);
+}
+
+.left,
+.right {
+  top: 0;
+  height: 100%;
+  width: var(--depth);
+}
+
+.left {
+  left: 0;
+  transform: translateX(-50%) rotateY(90deg);
+}
+
+.right {
+  right: 0;
+  transform: translateX(50%) rotateY(90deg);
+}
+
+.shadow {
+  position: absolute;
+  inset: auto 8% -16%;
+  height: 16%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.26), transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge {
+    transition: none;
+  }
+}
