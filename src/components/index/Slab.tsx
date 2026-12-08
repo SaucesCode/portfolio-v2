@@ -27,8 +27,10 @@ export interface SlabTarget {
 type Side = 'front' | 'back';
 
 const sizes = '(min-width: 820px) 34vw, 86vw';
+// An opened project grows the slab to at most 46vw (openPose in motion.ts); the faces then ask for that size.
+const openSizes = '(min-width: 820px) 46vw, 86vw';
 
-function Face({ face, side, visible, preload }: { face: SlabFace; side: Side; visible: boolean; preload?: boolean }) {
+function Face({ face, side, visible, preload, grown }: { face: SlabFace; side: Side; visible: boolean; preload?: boolean; grown?: boolean }) {
   return (
     <div className={cn(styles.face, styles[side], face.fit === 'contain' && styles.matted)} data-face={side} data-visible={visible || undefined}>
       <Image
@@ -36,7 +38,7 @@ function Face({ face, side, visible, preload }: { face: SlabFace; side: Side; vi
         width={face.shot.width}
         height={face.shot.height}
         alt={visible ? face.alt : ''}
-        sizes={sizes}
+        sizes={grown ? openSizes : sizes}
         preload={preload}
         className={styles.image}
       />
@@ -59,7 +61,7 @@ interface Props {
   turn?: { label: string; pressed: boolean; onTurn: () => void };
   /** The shared name linking the shown project to its case study hero, if it has one. */
   morphFor?: (slug: string) => string | undefined;
-  /** While a project is open the caption and turn-over step back and cannot be reached. */
+  /** While a project is open the slab is grown, and the caption and turn-over step back and cannot be reached. */
   quiet?: boolean;
 }
 
@@ -114,8 +116,8 @@ export function Slab({ target, preload, className, children, turn, morphFor, qui
         <div className={styles.stage} data-stage>
           <div ref={tiltRef} className={styles.tilt} data-tilt>
             <div ref={spinRef} className={styles.spin} data-spin>
-              <Face face={sides.front.face} side="front" visible={visible === 'front'} preload={preload} />
-              <Face face={sides.back.face} side="back" visible={visible === 'back'} />
+              <Face face={sides.front.face} side="front" visible={visible === 'front'} preload={preload} grown={quiet} />
+              <Face face={sides.back.face} side="back" visible={visible === 'back'} grown={quiet} />
               <span className={cn(styles.edge, styles.top)} />
               <span className={cn(styles.edge, styles.bottom)} />
               <span className={cn(styles.edge, styles.left)} />

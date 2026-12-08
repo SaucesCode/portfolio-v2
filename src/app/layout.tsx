@@ -19,7 +19,7 @@ const archivo = Archivo({
   display: 'swap',
 });
 
-// The drawing set's lettering: sheet strips, spec labels and dimension lines. One weight keeps it light.
+// The mono lettering: the index's project details, the pills, section labels and spec tables. One weight keeps it light.
 const plexMono = IBM_Plex_Mono({
   subsets: ['latin'],
   weight: '500',
@@ -45,7 +45,7 @@ const newsreader = Newsreader({
   preload: false,
 });
 
-// Thread & Form's display face for the live hero demo, which mounts after first paint. The case study
+// Thread & Form's display face for its live demo, which mounts after first paint. The case study
 // keeps its own preloaded instance; the files are the same, so the browser fetches them once.
 const playfairLive = Playfair_Display({
   subsets: ['latin'],

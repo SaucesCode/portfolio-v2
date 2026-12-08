@@ -8,7 +8,7 @@ import { terms } from '@/data/terms';
  * pages. Served as /llms.txt and used as the assistant's only source, so the two never drift.
  */
 
-/** Homepage sheets (and the about part of the last one) a visitor, or the assistant, can be taken to. */
+/** Where a visitor, or the assistant, can be taken: the work page, and the homepage's sections. */
 export const sectionIds = ['work', 'services', 'process', 'about', 'contact'] as const;
 export type SectionId = (typeof sectionIds)[number];
 

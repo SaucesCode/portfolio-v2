@@ -1,5 +1,5 @@
 /**
- * The live hero demo's catalogue: the same donuts, prices, recipes and ingredient costs as the
+ * The live demo's catalogue: the same donuts, prices, recipes and ingredient costs as the
  * fictional data the Rowszein's Delight screenshots were captured with
  * (docs/superpowers/scripts/rowszein-capture/seed_catalog.py). Starting stock is set so a few
  * sales show the low-stock alert. Quantities are decimal strings, as the app stores them.

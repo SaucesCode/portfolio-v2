@@ -238,7 +238,7 @@ export const projects: Project[] = [
     classification: 'personal',
     provenance: 'Personal project',
     summary:
-      'This portfolio: live demos in the first screen, a guided tour, an assistant that answers only from the site, and a project form that works without a mail app.',
+      'This portfolio: a homepage that opens on an index of every project, software you can try in two of its case studies, an assistant that answers only from the site, and a project form that works without a mail app.',
     links: [{ href: 'https://www.saucescode.xyz/', label: 'Visit the live site' }, github('portfolio-v2')],
     poster: desktopPoster('this-site'),
     caseStudy: '/work/this-site',

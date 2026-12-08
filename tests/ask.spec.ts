@@ -13,6 +13,28 @@ test.describe('Site knowledge', () => {
     expect(text).not.toMatch(/₱|US\$|USD/);
   });
 
+  test('no page says the live demos are on the homepage, and none states a price', async ({ page, request }) => {
+    const demoOnHome = /(first screen|hero|homepage)[^.]{0,60}demo|demo[^.]{0,60}(first screen|hero|homepage)/i;
+    const price = /\$\s?\d|₱\s?\d{3,}|USD|price:/;
+    const texts: [string, string][] = [['site knowledge', siteKnowledge('https://www.saucescode.xyz')]];
+    texts.push(['/llms.txt', await (await request.get('/llms.txt')).text()]);
+    for (const url of ['/', '/work/this-site']) {
+      await page.goto(url);
+      const text = await page.evaluate(() =>
+        [
+          document.body.innerText,
+          ...[...document.querySelectorAll('img[alt]')].map((img) => img.getAttribute('alt')),
+          document.querySelector('meta[name="description"]')?.getAttribute('content'),
+        ].join('\n'),
+      );
+      texts.push([url, text]);
+    }
+    for (const [where, text] of texts) {
+      expect(text.match(demoOnHome)?.[0], where).toBeUndefined();
+      expect(text.match(price)?.[0], where).toBeUndefined();
+    }
+  });
+
   test('names the homepage sections and every project', () => {
     expect([...sectionIds]).toEqual(['work', 'services', 'process', 'about', 'contact']);
     expect(projectSlugs).toEqual(projects.map((p) => p.slug));

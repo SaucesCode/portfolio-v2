@@ -80,3 +80,23 @@ test('the slab carries the case study’s shared name while its project is shown
   await expect(index(page).locator('[data-slab]')).toHaveAttribute('data-shown', 'kinetix-athletics');
   await expect(index(page).locator('[data-slab]')).not.toHaveAttribute('data-morph', /.+/);
 });
+
+test.describe('An opened project on a sharp screen', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+
+  test('the grown slab loads an image with enough pixels for its size', async ({ page }) => {
+    await page.goto('/');
+    await name(page, 'Kinetix Athletics').click();
+    await expect(page.getByRole('region', { name: 'Kinetix Athletics' })).toBeVisible();
+    const image = page.locator('[data-slab] [data-face][data-visible] img');
+    await expect
+      .poll(() =>
+        image.evaluate((img: HTMLImageElement) => {
+          if (!img.currentSrc) return 0;
+          const requested = Number(new URL(img.currentSrc).searchParams.get('w'));
+          return requested / (img.getBoundingClientRect().width * devicePixelRatio);
+        }),
+      )
+      .toBeGreaterThanOrEqual(0.95);
+  });
+});
