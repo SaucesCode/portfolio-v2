@@ -1,7 +1,8 @@
 /*
- * The index fills the first screen on tablets and up: names on the left, the slab on the right,
- * the dial at the bottom centre and the statement bottom right. On phones it is one column in
- * normal flow, with the slab stuck to the top while the page scrolls through the names.
+ * The index fills the first screen on tablets and up: names on the left, the dial at the bottom
+ * centre and the statement bottom right; the slab, in the page's layer, sits on the right. On phones
+ * it is one column in normal flow, under the slab's card. The page behind it takes the active
+ * project's colours.
  */
 .index {
   --pad: clamp(1rem, 3.2vw, 2.75rem);
@@ -9,17 +10,11 @@
   /* The longest name is about 14.2 em wide: the size is the smaller of what fits beside the slab and what fits ten rows high. */
   --meta-room: 1.5rem;
   --name-size: clamp(1.75rem, min(calc((67.5vw - 2 * var(--pad) - var(--meta-room)) / 14.2), calc((100svh - 16rem) / 9.6)), 4.75rem);
-  --slab-width: min(31vw, 62svh);
 
   position: relative;
   height: 100svh;
   min-height: 34rem;
   overflow: hidden;
-  background: var(--index-bg);
-  color: var(--index-ink);
-  transition:
-    background-color 450ms var(--ease-in-out),
-    color 450ms var(--ease-in-out);
 }
 
 .list {
@@ -106,31 +101,6 @@
   transform: translateX(-50%);
 }
 
-.slab {
-  position: absolute;
-  top: 50%;
-  right: calc(var(--pad) + 1.5vw);
-  width: var(--slab-width);
-  transform: translateY(-60%);
-}
-
-/* Three lines are always reserved, so the label never changes the height of what sits around it. */
-.caption {
-  display: -webkit-box;
-  min-height: calc(3 * 1.4em);
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  margin: 0;
-  padding-top: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 @media (min-width: 75rem) {
   .index {
     --meta-room: 12.5rem;
@@ -138,10 +108,6 @@
 
   .metaAnchor {
     display: block;
-  }
-
-  .caption {
-    display: none;
   }
 }
 
@@ -168,33 +134,9 @@
     flex-direction: column;
     height: auto;
     min-height: 0;
-    padding: 0 var(--pad) 3.5rem;
-    /* Sticky needs the overflow left alone. */
+    /* The slab's card covers the top of the screen; the index starts under it. */
+    padding: var(--card-h) var(--pad) 3.5rem;
     overflow: visible;
-  }
-
-  .slab {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    order: 1;
-    right: auto;
-    width: auto;
-    margin-inline: calc(var(--pad) * -1);
-    padding: 4.5rem var(--pad) 0.75rem;
-    background: var(--index-bg);
-    transform: none;
-    transition: background-color 450ms var(--ease-in-out);
-  }
-
-  .slab > :first-child {
-    width: min(100%, 30rem);
-    margin-inline: auto;
-  }
-
-  .slab > :last-child {
-    width: min(100%, 30rem);
-    margin: 1.5rem auto 0;
   }
 
   .dial {
@@ -239,10 +181,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .index,
   .name,
-  .meta,
-  .slab {
+  .meta {
     transition: none;
   }
 }

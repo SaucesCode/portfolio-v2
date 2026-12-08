@@ -1,4 +1,5 @@
 import { AboutContactSection } from '@/components/home/AboutContactSection';
+import { ActiveLineProvider } from '@/components/home/ActiveLine';
 import { LegacyHash } from '@/components/home/LegacyHash';
 import { ProcessSection } from '@/components/home/ProcessSection';
 import { ServicesSection } from '@/components/home/ServicesSection';
@@ -55,12 +56,12 @@ export default function HomePage() {
     <>
       <SkipLink />
       <SitePills onHome />
-      <main id="main-content">
+      <ActiveLineProvider faces={{ github: null }}>
         <ProjectIndex />
         <ServicesSection />
         <ProcessSection />
         <AboutContactSection />
-      </main>
+      </ActiveLineProvider>
       <LegacyHash />
       <script
         type="application/ld+json"

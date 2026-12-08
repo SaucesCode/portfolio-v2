@@ -1,0 +1,158 @@
+import { expect, test, type Page } from '@playwright/test';
+import { projects } from '../src/data/projects';
+import { services } from '../src/data/services';
+
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+const paletteOf = (slug: string) => projects.find((p) => p.slug === slug)!.index;
+const line = (page: Page, key: string) => page.locator(`[data-line="${key}"]`);
+
+/** Scrolls so the line's name sits on the band (the middle of the screen; under the card on phones). */
+async function toBand(page: Page, key: string, offset = 0) {
+  await line(page, key).evaluate((el, by) => {
+    const phone = matchMedia('(max-width: 819.98px)').matches;
+    const band = innerHeight * (phone ? 0.62 : 0.5);
+    const name = el.querySelector('[data-line-name]')!.getBoundingClientRect();
+    window.scrollBy({ top: name.top + name.height / 2 - band + by, behavior: 'instant' });
+  }, offset);
+}
+
+async function atBand(page: Page, key: string) {
+  await toBand(page, key);
+  await expect(line(page, key)).toHaveAttribute('data-active', '');
+}
+
+const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+test.describe('One index, top to bottom', () => {
+  test('each service line, at the band, sets the page colours and the slab', async ({ page }) => {
+    await page.goto('/');
+    for (const service of services) {
+      await atBand(page, `service:${service.id}`);
+      await expect(page.locator('main')).toHaveCSS('background-color', rgb(paletteOf(service.lead).bg));
+      await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', service.lead);
+    }
+  });
+
+  test('scrolling back into the index restores its active project', async ({ page, isMobile }) => {
+    await page.goto('/');
+    const name = page.locator('#index').getByRole('link', { name: 'Thread & Form', exact: true });
+    if (isMobile) {
+      await name.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        window.scrollBy({ top: box.top + box.height / 2 - innerHeight * 0.62, behavior: 'instant' });
+      });
+    } else {
+      await name.hover();
+    }
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'thread-and-form');
+    await atBand(page, 'service:wordpress');
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'kinetix-athletics');
+    if (isMobile) {
+      await name.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        window.scrollBy({ top: box.top + box.height / 2 - innerHeight * 0.62, behavior: 'instant' });
+      });
+    } else {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    }
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'thread-and-form');
+    await expect(page.locator('main')).toHaveCSS('background-color', rgb(paletteOf('thread-and-form').bg));
+  });
+
+  test('a gap after the last service keeps it as the line', async ({ page }) => {
+    await page.goto('/');
+    const last = services.at(-1)!;
+    await atBand(page, `service:${last.id}`);
+    const below = await line(page, `service:${last.id}`).evaluate((el) => el.getBoundingClientRect().height);
+    await toBand(page, `service:${last.id}`, below);
+    await page.waitForTimeout(300);
+    await expect(line(page, `service:${last.id}`)).toHaveAttribute('data-active', '');
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', last.lead);
+  });
+
+  test('the slab stays on screen beside the services and never covers the active line', async ({ page, isMobile }) => {
+    await page.goto('/');
+    for (const service of services) {
+      const key = `service:${service.id}`;
+      await atBand(page, key);
+      const boxes = await page.evaluate(
+        ([active, phone]) => {
+          const rect = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
+          const stage = rect(document.querySelector('[data-slab] [data-stage]')!);
+          const names = phone
+            ? [rect(document.querySelector(`[data-line="${active}"]`)!)]
+            : [...document.querySelectorAll('[data-line-name]')].map(rect).filter((r) => r.bottom > 0 && r.top < innerHeight);
+          return { stage, names, width: innerWidth, height: innerHeight };
+        },
+        [key, isMobile] as const,
+      );
+      expect(boxes.stage.top, key).toBeGreaterThanOrEqual(0);
+      expect(boxes.stage.bottom, key).toBeLessThanOrEqual(boxes.height);
+      if (!isMobile) expect(boxes.stage.left, key).toBeGreaterThanOrEqual(boxes.width * 0.55);
+      for (const name of boxes.names) expect(overlaps(boxes.stage, name), key).toBe(false);
+    }
+  });
+
+  test('resizing across 820px keeps the active line and clears it', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'resizes a desktop window');
+    await page.goto('/');
+    await atBand(page, 'service:backend');
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(size);
+      await expect(line(page, 'service:backend')).toHaveAttribute('data-active', '');
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const a = document.querySelector('[data-slab] [data-stage]')!.getBoundingClientRect();
+            const b = document.querySelector('[data-line="service:backend"]')!.getBoundingClientRect();
+            return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          }),
+        )
+        .toBe(false);
+    }
+  });
+
+  test('a project open in place closes when the index leaves the band', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#index').getByRole('link', { name: 'Kinetix Athletics', exact: true }).click();
+    await expect(page.locator('[data-panel]')).toBeVisible();
+    await atBand(page, 'service:applications');
+    await expect(page.locator('[data-panel]')).toHaveCount(0);
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'rowszeins-delight');
+  });
+
+  test('back from a case study restores the index', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#index').getByRole('link', { name: 'Rowszein’s Delight', exact: true }).click();
+    await expect(page).toHaveURL(/\/work\/rowszeins-delight$/);
+    await page.goBack();
+    await expect(page.locator('#index')).toBeInViewport();
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'rowszeins-delight');
+    await expect(page.locator('main')).toHaveCSS('background-color', rgb(paletteOf('rowszeins-delight').bg));
+  });
+
+  test('reduced motion swaps the page colours at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const durations = await page.locator('main').evaluate((el) => getComputedStyle(el).transitionDuration.split(',').map((d) => d.trim()));
+    // The site-wide reduced-motion rule caps every transition at 1ms.
+    for (const d of durations) expect(parseFloat(d)).toBeLessThanOrEqual(0.001);
+  });
+});
+
+test.describe('Without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('every service is filled and its details are at full strength', async ({ page }) => {
+    await page.goto('/');
+    for (const service of services) {
+      const el = line(page, `service:${service.id}`);
+      await expect(el.locator('[data-line-name]')).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+      await expect(el.locator('[data-line-details]')).toHaveCSS('opacity', '1');
+      await expect(el).toContainText(service.description);
+    }
+  });
+});

@@ -9,12 +9,18 @@ import { Morph } from '../Morph';
 import { flipSlab, prefersReducedMotion, startTilt } from './motion';
 import styles from './Slab.module.css';
 
-export interface SlabFace {
-  shot: Shot;
-  alt: string;
-  /** Posters that are not 16:10 are matted instead of cropped. */
-  fit?: 'cover' | 'contain';
-}
+/**
+ * A face shows a real screenshot, or, for lines with no screen to show, content drawn on the slab;
+ * `label` names that content for anyone who can't see it.
+ */
+export type SlabFace =
+  | {
+      shot: Shot;
+      alt: string;
+      /** Posters that are not 16:10 are matted instead of cropped. */
+      fit?: 'cover' | 'contain';
+    }
+  | { node: ReactNode; label: string };
 
 /** What the slab should show: `key` names the face, `order` decides which way it turns. */
 export interface SlabTarget {
@@ -31,6 +37,20 @@ const sizes = '(min-width: 820px) 34vw, 86vw';
 const openSizes = '(min-width: 820px) 46vw, 86vw';
 
 function Face({ face, side, visible, preload, grown }: { face: SlabFace; side: Side; visible: boolean; preload?: boolean; grown?: boolean }) {
+  if ('node' in face) {
+    return (
+      <div
+        className={cn(styles.face, styles[side], styles.drawn)}
+        data-face={side}
+        data-visible={visible || undefined}
+        role={visible ? 'img' : undefined}
+        aria-label={visible ? face.label : undefined}
+        aria-hidden={visible ? undefined : true}
+      >
+        {face.node}
+      </div>
+    );
+  }
   return (
     <div className={cn(styles.face, styles[side], face.fit === 'contain' && styles.matted)} data-face={side} data-visible={visible || undefined}>
       <Image
@@ -143,7 +163,7 @@ export function Slab({ target, preload, className, children, turn, morphFor, qui
 export function SlabWarmup({ faces }: { faces: SlabFace[] }) {
   return (
     <div hidden>
-      {faces.map((face) => (
+      {faces.flatMap((face) => ('shot' in face ? [face] : [])).map((face) => (
         <Image key={face.shot.src} src={face.shot.src} width={face.shot.width} height={face.shot.height} alt="" sizes={sizes} loading="eager" />
       ))}
     </div>

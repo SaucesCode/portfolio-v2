@@ -1,0 +1,29 @@
+/*
+ * The homepage takes the active line's colours. The page's content and the slab's layer share one
+ * grid cell, so the layer can stay stuck to the screen for the whole length of the page.
+ */
+.main {
+  --index-bg: var(--page-bg);
+  --index-ink: var(--page-ink);
+  --card-h: 40svh;
+  --slab-width: min(31vw, 62svh);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--page-bg);
+  color: var(--page-ink);
+  transition:
+    background-color 450ms var(--ease-in-out),
+    color 450ms var(--ease-in-out);
+}
+
+.flow {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main {
+    transition: none;
+  }
+}

@@ -1,42 +1,30 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { projects, type Project } from '@/data/projects';
+import { projects } from '@/data/projects';
 import { activeAfterFilter, dialCounts, sideOf, visibleProjects, type DialFilter } from '@/lib/project-index';
-import { useIdleMount } from '../live/useIdleMount';
-import { morphName } from '../Morph';
+import { indexLine } from '@/lib/scroll-index/lines';
+import { bandMargin, usePublishIndex } from '../home/ActiveLine';
 import { Dial } from './Dial';
+import { metaOf } from './faces';
 import { closePanel, openPanel, prefersReducedMotion, refreshPanel, reorderRows, type PanelParts } from './motion';
 import { ProjectPanel } from './ProjectPanel';
-import { Slab, SlabWarmup, type SlabFace } from './Slab';
 import styles from './ProjectIndex.module.css';
 
 const counts = dialCounts(projects);
 const phoneQuery = '(max-width: 819.98px)';
 
-/** "Personal project, built for…" and "Concept build for a fictional…" shorten to their first words. */
-const shortProvenance = (project: Project) => project.provenance.split(/,| for /)[0];
-
-const metaOf = (project: Project, i = projects.indexOf(project)) =>
-  `${String(i + 1).padStart(2, '0')} · ${project.medium} · ${shortProvenance(project)} · ${project.year}`;
-
-const frontFace = (project: Project): SlabFace => ({ shot: project.poster, alt: `${project.title}, ${project.medium.toLowerCase()}`, fit: project.posterFit });
-const backFace = (project: Project): SlabFace => (project.slabBack ? { shot: project.slabBack, alt: `${project.title}, another screen` } : frontFace(project));
-const morphFor = (slug: string) => (projects.find((p) => p.slug === slug)?.caseStudy ? morphName(slug) : undefined);
-const warmFaces = projects.flatMap((p) => (p.slabBack ? [frontFace(p), backFace(p)] : [frontFace(p)]));
-
 /**
  * The homepage's first screen: every project's name, set very large. The active one is filled,
- * the page takes its colours, and the slab shows its screens. The dial narrows the list.
+ * the page takes its colours, and the slab (in the page's layer) shows its screens. The dial narrows the list.
  */
 export function ProjectIndex() {
   const [activeSlug, setActiveSlug] = useState(projects[0].slug);
   const [filter, setFilter] = useState<DialFilter>('all');
   // The dial answers at once; the list follows when its rows have moved out of the way.
   const [dialFilter, setDialFilter] = useState<DialFilter>('all');
-  const [turned, setTurned] = useState(false);
   const reorder = useRef({ busy: false, latest: 'all' as DialFilter, listed: 'all' as DialFilter });
   // A project without a case study opens in place; this is its slug while it is open.
   const [openSlug, setOpenSlug] = useState<string | null>(null);
@@ -44,18 +32,14 @@ export function ProjectIndex() {
   const returnRef = useRef<HTMLButtonElement>(null);
   const dialRef = useRef<HTMLDivElement>(null);
   const statementRef = useRef<HTMLHeadingElement>(null);
-  const [onScreen, setOnScreen] = useState(true);
+  const [atBand, setAtBand] = useState(true);
   const rootRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const warm = useIdleMount();
 
   const active = projects.find((p) => p.slug === activeSlug)!;
   const visible = new Set(visibleProjects(projects, filter).map((p) => p.slug));
 
-  const activate = (slug: string) => {
-    setActiveSlug(slug);
-    setTurned(false);
-  };
+  const activate = (slug: string) => setActiveSlug(slug);
 
   const changeFilter = async (next: DialFilter) => {
     setDialFilter(next);
@@ -72,7 +56,6 @@ export function ProjectIndex() {
         flushSync(() => {
           setFilter(target);
           setActiveSlug((current) => activeAfterFilter(projects, target, current));
-          setTurned(false);
         }),
       );
       run.listed = target;
@@ -80,33 +63,25 @@ export function ProjectIndex() {
     run.busy = false;
   };
 
-  // The pills wear the index's colours while it sits under them.
+  // While the index crosses the band, its active project is the page's line.
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { rootMargin: '0px 0px -90% 0px' });
-    observer.observe(root);
-    return () => observer.disconnect();
+    const root = rootRef.current!;
+    const media = window.matchMedia(phoneQuery);
+    let observer: IntersectionObserver | null = null;
+    const watch = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(([entry]) => setAtBand(entry.isIntersecting), { rootMargin: bandMargin(media.matches) });
+      observer.observe(root);
+    };
+    watch();
+    media.addEventListener('change', watch);
+    return () => {
+      media.removeEventListener('change', watch);
+      observer?.disconnect();
+    };
   }, []);
 
-  useEffect(() => {
-    const html = document.documentElement.style;
-    if (onScreen) {
-      html.setProperty('--pill-bg', active.index.bg);
-      html.setProperty('--pill-ink', active.index.ink);
-    } else {
-      html.removeProperty('--pill-bg');
-      html.removeProperty('--pill-ink');
-    }
-  }, [onScreen, active]);
-
-  useEffect(
-    () => () => {
-      document.documentElement.style.removeProperty('--pill-bg');
-      document.documentElement.style.removeProperty('--pill-ink');
-    },
-    [],
-  );
+  usePublishIndex(indexLine(active), openSlug !== null, atBand);
 
   // On phones there is nothing to hover: the name crossing a line just below the slab becomes active.
   useEffect(() => {
@@ -138,8 +113,8 @@ export function ProjectIndex() {
     const root = rootRef.current!;
     return {
       rows: [...listRef.current!.querySelectorAll<HTMLElement>(':scope > li:not([hidden])')],
-      stage: root.querySelector<HTMLElement>('[data-stage]')!,
-      quiet: [dialRef.current!, statementRef.current!, root.querySelector<HTMLElement>('[data-slab-foot]')!],
+      stage: document.querySelector<HTMLElement>('[data-slab] [data-stage]')!,
+      quiet: [dialRef.current!, statementRef.current!, document.querySelector<HTMLElement>('[data-slab-foot]')!],
       panel: root.querySelector<HTMLElement>('[data-panel]')!,
     };
   };
@@ -149,7 +124,8 @@ export function ProjectIndex() {
     setOpenSlug(slug);
   };
 
-  const closeProject = async () => {
+  /** Closes the open project; focus goes back to its name unless the reader has scrolled away from the index. */
+  const closeProject = async (restoreFocus = true) => {
     const state = opened.current;
     if (!state.slug || state.closing) return;
     state.closing = true;
@@ -157,8 +133,15 @@ export function ProjectIndex() {
     await closePanel(panelParts());
     flushSync(() => setOpenSlug(null));
     state.closing = false;
-    listRef.current?.querySelector<HTMLElement>(`li[data-slug="${slug}"] a`)?.focus();
+    if (restoreFocus) listRef.current?.querySelector<HTMLElement>(`li[data-slug="${slug}"] a`)?.focus();
   };
+
+  // Scrolling the index away closes an open project, so the slab never shows another line beside its details.
+  useEffect(() => {
+    if (!atBand) void closeProject(false);
+    // closeProject reads its state from refs, so a stale copy behaves the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atBand]);
 
   const nextProject = () => {
     const candidates = visibleProjects(projects, filter).filter((p) => !p.caseStudy);
@@ -177,7 +160,7 @@ export function ProjectIndex() {
     returnRef.current?.focus({ preventScroll: true });
     if (!window.matchMedia(phoneQuery).matches) return;
     // On phones the panel takes the list's place, just under the sticky slab.
-    const band = rootRef.current!.querySelector('[data-slab]')!.getBoundingClientRect().height;
+    const band = document.querySelector('[data-stage-layer]')!.getBoundingClientRect().height;
     const top = parts.panel.getBoundingClientRect().top + window.scrollY - band - 16;
     window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [openSlug]);
@@ -204,15 +187,12 @@ export function ProjectIndex() {
     links[(at + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
   };
 
-  const palette = { '--index-bg': active.index.bg, '--index-ink': active.index.ink } as CSSProperties;
-
   return (
     <section
       ref={rootRef}
       id="index"
       aria-labelledby="index-title"
       className={styles.index}
-      style={palette}
       data-active={activeSlug}
       data-filter={filter}
       data-open={openSlug ?? undefined}
@@ -263,29 +243,6 @@ export function ProjectIndex() {
         <Dial filter={dialFilter} counts={counts} onChange={(next) => void changeFilter(next)} />
       </div>
 
-      <Slab
-        className={styles.slab}
-        target={{
-          key: `${active.slug}:${turned ? 'back' : 'front'}`,
-          slug: active.slug,
-          order: projects.indexOf(active) + (turned ? 0.5 : 0),
-          face: turned ? backFace(active) : frontFace(active),
-        }}
-        preload={activeSlug === projects[0].slug}
-        morphFor={morphFor}
-        quiet={openSlug !== null}
-        turn={
-          active.slabBack
-            ? { label: `Turn over: another screen from ${active.title}`, pressed: turned, onTurn: () => setTurned((value) => !value) }
-            : undefined
-        }
-      >
-        {/* Where the list has no room beside the names, the active project's label rides under the slab. */}
-        <p className={styles.caption} aria-hidden>
-          {metaOf(active)}
-        </p>
-      </Slab>
-
       {openSlug && (
         <ProjectPanel
           ref={returnRef}
@@ -295,7 +252,6 @@ export function ProjectIndex() {
         />
       )}
 
-      {warm && <SlabWarmup faces={warmFaces} />}
     </section>
   );
 }

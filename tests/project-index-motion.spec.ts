@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const index = (page: Page) => page.locator('#index');
-const slab = (page: Page) => index(page).locator('[data-slab]');
+const slab = (page: Page) => page.locator('[data-slab]');
 const shownImage = (page: Page) => slab(page).locator('[data-visible] img');
 const row = (page: Page, slug: string) => index(page).locator(`li[data-slug="${slug}"] a`);
 
@@ -30,13 +30,13 @@ test.describe('Project index motion', () => {
 
   test('a slab with a second screen turns over to show it, and back', async ({ page }) => {
     await page.goto('/');
-    const turn = index(page).getByRole('button', { name: 'Turn over: another screen from Rowszein’s Delight' });
+    const turn = page.getByRole('button', { name: 'Turn over: another screen from Rowszein’s Delight' });
     await turn.click();
     await expect(shownImage(page)).toHaveAttribute('src', /record-sale/);
     await turn.click();
     await expect(shownImage(page)).toHaveAttribute('src', /recipes/);
     await row(page, 'thread-and-form').hover();
-    await expect(index(page).getByRole('button', { name: /^Turn over/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Turn over/ })).toHaveCount(0);
   });
 
   test('the needle springs to the chosen stop', async ({ page }) => {

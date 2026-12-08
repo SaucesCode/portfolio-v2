@@ -89,7 +89,7 @@ test.describe('Identity and SEO', () => {
 test.describe('Homepage structure', () => {
   test('the index comes first, then services, process, about and contact, each with its own heading', async ({ page }) => {
     await page.goto('/');
-    const ids = await page.locator('#main-content > section').evaluateAll((els) => els.map((el) => el.id));
+    const ids = await page.locator('#main-content > div > section').evaluateAll((els) => els.map((el) => el.id));
     expect(ids).toEqual(['index', 'services', 'process', 'contact']);
     for (const id of ['services', 'process', 'about', 'contact']) {
       await expect(page.locator(`#${id} h2`).first(), `#${id} heading`).toBeVisible();
@@ -148,18 +148,17 @@ test.describe('Homepage structure', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
 
-  test('services list the four services as a spec table, not yet links', async ({ page }) => {
+  test('services are four lines, each saying what it covers and linking its two examples', async ({ page }) => {
     await page.goto('/');
-    const table = page.locator('#services dl');
-    const rows = table.locator(':scope > div');
-    await expect(rows).toHaveCount(services.length);
+    const lines = page.locator('#services [data-line]');
+    await expect(lines).toHaveCount(services.length);
     for (const [index, service] of services.entries()) {
-      const row = rows.nth(index);
-      await expect(row.locator('dt')).toHaveText(service.id);
-      await expect(row.locator('dd')).toContainText(service.name);
-      await expect(row.locator('dd')).toContainText(service.description);
+      const line = lines.nth(index);
+      await expect(line.getByRole('heading', { level: 3 })).toHaveText(service.name);
+      await expect(line).toContainText(service.description);
+      await expect(line).toContainText('Covers');
+      await expect(line.getByRole('link')).toHaveCount(2);
     }
-    await expect(table.locator('a')).toHaveCount(0);
   });
 
   test('process shows the five steps and three answered questions', async ({ page }) => {
@@ -229,7 +228,7 @@ test.describe('Homepage structure', () => {
       const pairs = await page.evaluate(() =>
         ['services', 'process'].flatMap((id) => {
           const section = document.getElementById(id)!;
-          const bg = getComputedStyle(document.body).backgroundColor;
+          const bg = getComputedStyle(document.getElementById('main-content')!).backgroundColor;
           return [section.querySelector('h2')!, section.querySelector('[data-section-label]')!].map((el) => [getComputedStyle(el).color, bg]);
         }),
       );

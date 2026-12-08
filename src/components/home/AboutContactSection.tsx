@@ -11,8 +11,8 @@ import { Section, sectionHeading } from './Section';
 export function AboutContactSection() {
   return (
     <Section id="contact" label="About · Contact" meta="PH · UTC+8" titleId="contact-title" tone="inverse">
-      <div className="mt-10 grid gap-14 lg:grid-cols-12 lg:gap-6">
-        <section id="about" aria-labelledby="about-title" className="lg:col-span-6">
+      <div className="mt-10 grid gap-14">
+        <section id="about" aria-labelledby="about-title">
           <h2 id="about-title" className={sectionHeading}>
             About me
           </h2>
@@ -32,7 +32,7 @@ export function AboutContactSection() {
           </p>
         </section>
 
-        <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
+        <div>
           <h2 id="contact-title" className={sectionHeading}>
             Have something to build?
           </h2>

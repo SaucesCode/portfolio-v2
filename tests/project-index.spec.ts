@@ -4,7 +4,7 @@ import { projects } from '../src/data/projects';
 const statement = 'James Patrick De Mesa, full-stack software engineer. Systems your business runs on; websites it’s found by.';
 const index = (page: Page) => page.locator('#index');
 const name = (page: Page, title: string) => index(page).getByRole('list', { name: 'Projects' }).getByRole('link', { name: title, exact: true });
-const shownImage = (page: Page) => index(page).locator('[data-slab] [data-visible] img');
+const shownImage = (page: Page) => page.locator('[data-slab] [data-visible] img');
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 const byslug = (slug: string) => projects.find((p) => p.slug === slug)!;
 
@@ -33,7 +33,7 @@ test.describe('Project index', () => {
     await page.goto('/');
     await name(page, 'QuickAid').hover();
     await expect(index(page)).toHaveAttribute('data-active', 'quickaid');
-    await expect(index(page)).toHaveCSS('background-color', rgb(byslug('quickaid').index.bg));
+    await expect(page.locator('main')).toHaveCSS('background-color', rgb(byslug('quickaid').index.bg));
     await expect(shownImage(page)).toHaveAttribute('src', /quickaid/);
     await expect(name(page, 'QuickAid')).toHaveAttribute('aria-current', 'true');
   });
@@ -100,10 +100,10 @@ test.describe('Project index', () => {
         const geometry = await page.evaluate(() => {
           const rect = (el: Element) => el.getBoundingClientRect();
           const names = [...document.querySelectorAll('#index li:not([hidden]) a')].map(rect);
-          const label = [...document.querySelectorAll('#index li:has([aria-current="true"]) [data-meta], #index [data-slab] p')].find((el) => el.getClientRects().length && getComputedStyle(el).display !== 'none' && el.closest('[data-slab]') === null && getComputedStyle(el.parentElement!).display !== 'none');
+          const label = [...document.querySelectorAll('#index li:has([aria-current="true"]) [data-meta], [data-slab] p')].find((el) => el.getClientRects().length && getComputedStyle(el).display !== 'none' && el.closest('[data-slab]') === null && getComputedStyle(el.parentElement!).display !== 'none');
           const meta = label ? rect(label) : { right: 0, bottom: 0, top: 0 };
           const webStop = rect(document.querySelector('#index [data-stop="web"]')!);
-          const slab = rect(document.querySelector('#index [data-slab]')!);
+          const slab = rect(document.querySelector('[data-slab]')!);
           const dial = rect(document.querySelector('#index [data-dial-face]')!);
           const title = rect(document.querySelector('#index h1')!);
           return { names: names.map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom })), meta: { r: meta.right, b: meta.bottom, t: meta.top }, slab: { l: slab.left, t: slab.top, b: slab.bottom }, dial: { t: dial.top, l: dial.left, r: Math.max(dial.right, webStop.right) }, title: { t: title.top, l: title.left }, vh: innerHeight };
@@ -135,8 +135,8 @@ test.describe('Project index', () => {
   test('on phones the slab sticks and the name in the middle of the screen is active', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Phones only.');
     await page.goto('/');
-    await expect(index(page).locator('[data-slab]')).toHaveCSS('position', 'sticky');
-    const bandHeight = (await index(page).locator('[data-slab]').boundingBox())!.height;
+    await expect(page.locator('[data-stage-layer]')).toHaveCSS('position', 'sticky');
+    const bandHeight = (await page.locator('[data-stage-layer]').boundingBox())!.height;
     const valence = index(page).locator('li[data-slug="valence-capital"]');
     await valence.evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -146,19 +146,22 @@ test.describe('Project index', () => {
     // The band keeps its height from project to project, so the list never shifts under the reader.
     await page.waitForTimeout(600);
     await expect(index(page)).toHaveAttribute('data-active', 'valence-capital');
-    expect((await index(page).locator('[data-slab]').boundingBox())!.height).toBeCloseTo(bandHeight, 0);
-    const slab = await index(page).locator('[data-slab]').boundingBox();
+    expect((await page.locator('[data-stage-layer]').boundingBox())!.height).toBeCloseTo(bandHeight, 0);
+    const slab = await page.locator('[data-slab]').boundingBox();
     expect(slab!.y).toBeGreaterThanOrEqual(0);
     expect(slab!.y).toBeLessThan(120);
   });
 
-  test('the pills take the active palette while the index is on screen', async ({ page }) => {
+  test('the pills take the active line palette, below the index too', async ({ page }) => {
     await page.goto('/');
     const start = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Start a project' });
     await expect(start).toHaveCSS('background-color', rgb(byslug('rowszeins-delight').index.ink));
-    await page.locator('#contact').scrollIntoViewIfNeeded();
-    await expect(start).not.toHaveCSS('background-color', rgb(byslug('rowszeins-delight').index.ink));
-    await page.evaluate(() => scrollTo(0, 0));
+    await page.locator('[data-line="service:wordpress"] [data-line-name]').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      scrollBy({ top: r.top + r.height / 2 - innerHeight * (matchMedia('(max-width: 819.98px)').matches ? 0.62 : 0.5), behavior: 'instant' });
+    });
+    await expect(start).toHaveCSS('background-color', rgb(byslug('kinetix-athletics').index.ink));
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await expect(start).toHaveCSS('background-color', rgb(byslug('rowszeins-delight').index.ink));
   });
 });

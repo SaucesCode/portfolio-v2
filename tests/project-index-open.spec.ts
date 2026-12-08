@@ -35,7 +35,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
       const next = page.getByRole('region', { name: 'MeetingMode' });
       await expect(next).toBeVisible();
       await expect(index(page)).toHaveAttribute('data-active', 'meetingmode');
-      await expect(index(page)).toHaveCSS('background-color', rgb(projects.find((p) => p.slug === 'meetingmode')!.index.bg));
+      await expect(page.locator('main')).toHaveCSS('background-color', rgb(projects.find((p) => p.slug === 'meetingmode')!.index.bg));
 
       await page.keyboard.press('Escape');
       await expect(next).toBeHidden();
@@ -74,11 +74,11 @@ test('the slab carries the case study’s shared name while its project is shown
   test.skip(isMobile, 'Hover is checked on desktop.');
   await page.goto('/');
   await name(page, 'QuickAid').hover();
-  await expect(index(page).locator('[data-slab]')).toHaveAttribute('data-shown', 'quickaid');
-  await expect(index(page).locator('[data-slab]')).toHaveAttribute('data-morph', 'work-quickaid');
+  await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'quickaid');
+  await expect(page.locator('[data-slab]')).toHaveAttribute('data-morph', 'work-quickaid');
   await name(page, 'Kinetix Athletics').hover();
-  await expect(index(page).locator('[data-slab]')).toHaveAttribute('data-shown', 'kinetix-athletics');
-  await expect(index(page).locator('[data-slab]')).not.toHaveAttribute('data-morph', /.+/);
+  await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'kinetix-athletics');
+  await expect(page.locator('[data-slab]')).not.toHaveAttribute('data-morph', /.+/);
 });
 
 test.describe('An opened project on a sharp screen', () => {

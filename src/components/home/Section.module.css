@@ -1,9 +1,13 @@
 /*
- * The sections after the index sit on the site's own ground. Each opens with a hairline and a mono
- * label, the way the index labels its projects, so the page keeps one voice below the first screen.
+ * The sections after the index sit on the page's colours, which follow the active line. Each opens
+ * with a hairline and a mono label, the way the index labels its projects. From tablet width the
+ * content keeps clear of the slab's column on the right.
  */
 .section {
   --pad: clamp(1rem, 3.2vw, 2.75rem);
+}
+
+.section[data-sheet-tone='inverse'] {
   background: var(--wall);
   color: var(--ink);
 }
@@ -14,12 +18,18 @@
   padding: clamp(3.5rem, 2rem + 5vw, 7rem) var(--pad);
 }
 
+@media (min-width: 51.25rem) {
+  .inner {
+    padding-right: calc(var(--pad) + 1.5vw + var(--slab-width) + 3rem - max(0px, (100vw - 85rem) / 2));
+  }
+}
+
 .label {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid currentColor;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
@@ -30,7 +40,7 @@
 }
 
 .meta {
-  color: var(--graphite);
+  opacity: 0.7;
   text-align: right;
 }
 

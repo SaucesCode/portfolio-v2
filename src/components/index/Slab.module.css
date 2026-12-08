@@ -48,6 +48,14 @@
   padding: 6% 0;
 }
 
+/* A face drawn on the slab rather than a screenshot: set in the page's own ink, sized to the face. */
+.drawn {
+  container-type: size;
+  background: var(--index-bg);
+  color: var(--index-ink);
+  box-shadow: inset 0 0 0 1.5px var(--index-ink);
+}
+
 .edge {
   position: absolute;
   background: var(--index-ink);

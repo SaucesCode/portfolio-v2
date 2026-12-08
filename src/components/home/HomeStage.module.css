@@ -1,0 +1,85 @@
+/*
+ * The slab's layer shares the page's grid cell and sticks to the screen for the whole page: beside
+ * the content on the right from tablet width, a card across the top on phones. Only the slab itself
+ * takes the pointer; the rest of the layer lets clicks through to the page.
+ */
+.layer {
+  --pad: clamp(1rem, 3.2vw, 2.75rem);
+
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  grid-area: 1 / 1;
+  align-self: start;
+  height: 100svh;
+  min-height: 34rem;
+  pointer-events: none;
+}
+
+.slab {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--pad) + 1.5vw);
+  width: var(--slab-width);
+  transform: translateY(-60%);
+  pointer-events: auto;
+}
+
+/* Three lines are always reserved, so the label never changes the height of what sits around it. */
+.caption {
+  display: -webkit-box;
+  min-height: calc(3 * 1.4em);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin: 0;
+  padding-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 75rem) {
+  .caption {
+    display: none;
+  }
+}
+
+/* Phones: a card across the top, in the page's colour, with the lines scrolling under it. */
+@media (max-width: 51.24rem) {
+  .layer {
+    --slab-width: min(100%, 30rem, calc((var(--card-h) - 9.5rem) * 1.6));
+
+    z-index: 2;
+    height: var(--card-h);
+    min-height: 0;
+    padding: 4.5rem var(--pad) 0.75rem;
+    background: var(--page-bg);
+    transition: background-color 450ms var(--ease-in-out);
+  }
+
+  .slab {
+    position: static;
+    width: auto;
+    transform: none;
+  }
+
+  .slab > :first-child,
+  .slab > :last-child {
+    width: var(--slab-width);
+    margin-inline: auto;
+  }
+
+  .slab > :last-child {
+    margin-top: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    transition: none;
+  }
+}
