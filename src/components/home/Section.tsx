@@ -15,23 +15,30 @@ interface SectionProps {
   /** The id of the heading that names the section. Defaults to `<id>-title`. */
   titleId?: string;
   tone?: 'default' | 'inverse';
+  /**
+   * The line that is active while the band crosses this section's label and heading: its first.
+   * Arriving at the section by a link lands the heading there, before any of its lines.
+   */
+  lead?: string;
   children: ReactNode;
 }
 
 /** A homepage section after the index: a ruled mono label, then the content on the site's own ground. */
-export function Section({ id, label, meta, title, titleId = `${id}-title`, tone = 'default', children }: SectionProps) {
+export function Section({ id, label, meta, title, titleId = `${id}-title`, tone = 'default', lead, children }: SectionProps) {
   return (
     <section id={id} aria-labelledby={titleId} data-sheet-tone={tone} className={styles.section}>
       <div className={styles.inner}>
-        <p data-section-label className={styles.label}>
-          <span>{label}</span>
-          {meta && <span className={styles.meta}>{meta}</span>}
-        </p>
-        {title && (
-          <h2 id={titleId} className={`${sectionHeading} ${styles.title}`}>
-            {title}
-          </h2>
-        )}
+        <div data-line-lead={lead}>
+          <p data-section-label className={styles.label}>
+            <span>{label}</span>
+            {meta && <span className={styles.meta}>{meta}</span>}
+          </p>
+          {title && (
+            <h2 id={titleId} className={`${sectionHeading} ${styles.title}`}>
+              {title}
+            </h2>
+          )}
+        </div>
         {children}
       </div>
     </section>

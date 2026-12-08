@@ -13,7 +13,7 @@ const titleOf = (slug: string) => projects.find((p) => p.slug === slug)!.title;
  */
 export function ServicesSection() {
   return (
-    <Section id="services" label="Services" meta={`${services.length} services`} title="What I build">
+    <Section id="services" label="Services" meta={`${services.length} services`} title="What I build" lead={`service:${services[0].id}`}>
       <ol className={lines.list}>
         {services.map((service) => (
           <li key={service.id} data-line={`service:${service.id}`} className={lines.line}>

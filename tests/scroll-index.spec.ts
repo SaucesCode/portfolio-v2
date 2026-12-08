@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { projects } from '../src/data/projects';
 import { services } from '../src/data/services';
+import { phases } from '../src/data/terms';
+import { processPalettes } from '../src/lib/scroll-index/lines';
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 const paletteOf = (slug: string) => projects.find((p) => p.slug === slug)!.index;
@@ -140,6 +142,66 @@ test.describe('One index, top to bottom', () => {
     const durations = await page.locator('main').evaluate((el) => getComputedStyle(el).transitionDuration.split(',').map((d) => d.trim()));
     // The site-wide reduced-motion rule caps every transition at 1ms.
     for (const d of durations) expect(parseFloat(d)).toBeLessThanOrEqual(0.001);
+  });
+});
+
+/** The side the slab says it shows is the side turned toward the viewer. */
+async function facesItsShownSide(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const spin = document.querySelector('[data-spin]')!;
+        const side = (document.querySelector('[data-slab] [data-face][data-visible]') as HTMLElement).dataset.face;
+        const cos = new DOMMatrix(getComputedStyle(spin).transform === 'none' ? undefined : getComputedStyle(spin).transform).m11;
+        return (cos > 0 ? 'front' : 'back') === side;
+      }),
+    )
+    .toBe(true);
+}
+
+test('turning from a case study to a face without one shows the new face', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(800);
+  await atBand(page, 'step:0');
+  await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'step:0');
+  await facesItsShownSide(page);
+  await atBand(page, 'service:applications');
+  await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'rowszeins-delight');
+  await facesItsShownSide(page);
+});
+
+test.describe('The process', () => {
+  test('each process step sets its stop and a typographic face', async ({ page }) => {
+    await page.goto('/');
+    for (const [n, phase] of phases.entries()) {
+      await atBand(page, `step:${n}`);
+      await expect(page.locator('main')).toHaveCSS('background-color', rgb(processPalettes[n].bg));
+      await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', `step:${n}`);
+      const face = page.locator('[data-slab] [data-face][data-visible]');
+      await expect(face).toContainText(String(n + 1).padStart(2, '0'));
+      await expect(face).toContainText(phase.title);
+      if (phase.pay) await expect(face).toContainText(phase.pay);
+    }
+  });
+
+  test('the FAQ is always readable and never a line', async ({ page }) => {
+    await page.goto('/');
+    const faq = page.locator('#process [data-faq]');
+    await expect(faq.getByRole('heading', { level: 3 })).toHaveCount(3);
+    await expect(faq.locator('[data-line]')).toHaveCount(0);
+    for (const answer of await faq.locator('[data-answer]').all()) await expect(answer).toHaveCSS('opacity', '1');
+  });
+
+  test('arriving at /#process sets the line at the band, not the index’s', async ({ page }) => {
+    await page.goto('/#process');
+    await expect(page.locator('main')).toHaveAttribute('data-active-section', 'process');
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', /^step:/);
+  });
+
+  test('/#featured still lands on the index', async ({ page }) => {
+    await page.goto('/#featured');
+    await expect(page).toHaveURL(/#index$/);
+    await expect(page.locator('main')).toHaveCSS('background-color', rgb(projects[0].index.bg));
   });
 });
 

@@ -87,11 +87,14 @@ export function ActiveLineProvider({ children, faces }: { children: ReactNode; f
       observer?.disconnect();
       observer = new IntersectionObserver(
         (entries) => {
-          for (const entry of entries) if (entry.isIntersecting) setBandKey((entry.target as HTMLElement).dataset.line!);
+          for (const entry of entries) {
+            const { line, lineLead } = (entry.target as HTMLElement).dataset;
+            if (entry.isIntersecting) setBandKey((line ?? lineLead)!);
+          }
         },
         { rootMargin: bandMargin(media.matches) },
       );
-      main.querySelectorAll('[data-line]').forEach((el) => observer!.observe(el));
+      main.querySelectorAll('[data-line], [data-line-lead]').forEach((el) => observer!.observe(el));
     };
     // Crossing the breakpoint reflows the page; the line being read is put back on the band.
     const onBreakpoint = () => {

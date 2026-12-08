@@ -2,6 +2,7 @@
 
 import { projects } from '@/data/projects';
 import { services } from '@/data/services';
+import { phases } from '@/data/terms';
 import type { Line } from '@/lib/scroll-index/lines';
 import { useIdleMount } from '../live/useIdleMount';
 import { backFace, frontFace, metaOf, morphFor, warmFaces } from '../index/faces';
@@ -42,10 +43,26 @@ function shownFor(line: Line, turned: boolean, github: React.ReactNode): Shown {
     }
     case 'github':
       return { target: { key: line.key, slug: line.key, order: line.order, face: { node: github, label: 'GitHub contributions in the last year' } }, caption: '' };
-    case 'step':
+    case 'step': {
+      const phase = phases[face.index];
+      const label = `Step ${face.index + 1} of ${phases.length}: ${phase.title}${phase.pay ? `, ${phase.pay}` : ''}`;
+      return { target: { key: line.key, slug: line.key, order: line.order, face: { node: <StepFace index={face.index} />, label } }, caption: '' };
+    }
     case 'contact':
       throw new Error(`The ${face.kind} face is drawn in a later task`);
   }
+}
+
+/** A process step has no screen to show, so its face is typographic: the number, the title and the payment. */
+function StepFace({ index }: { index: number }) {
+  const phase = phases[index];
+  return (
+    <div className={styles.step}>
+      <span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span>
+      <span className={styles.stepTitle}>{phase.title}</span>
+      {phase.pay && <span className={styles.stepPay}>{phase.pay}</span>}
+    </div>
+  );
 }
 
 /** The one slab, in a layer that stays on screen for the whole page and shows the active line's face. */

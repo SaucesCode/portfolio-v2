@@ -127,13 +127,12 @@ test.describe('Homepage structure', () => {
     await expect(page.locator('#process')).not.toContainText(/₱|US\$|USD/);
   });
 
-  test('the phases read left to right on desktop and top to bottom on phones, without sideways scrolling', async ({ page, isMobile }) => {
+  test('the phases read top to bottom, one line each, without sideways scrolling', async ({ page }) => {
     await page.goto('/');
     const phases = page.locator('#process').getByRole('list', { name: 'How a project runs' }).getByRole('listitem');
     const first = (await phases.first().boundingBox())!;
     const second = (await phases.nth(1).boundingBox())!;
-    if (isMobile) expect(second.y).toBeGreaterThan(first.y + first.height - 1);
-    else expect(Math.abs(second.y - first.y)).toBeLessThan(2);
+    expect(second.y).toBeGreaterThan(first.y + first.height - 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
@@ -167,7 +166,7 @@ test.describe('Homepage structure', () => {
     const titles = await section.getByRole('list', { name: 'How a project runs' }).locator('[data-phase-title]').allTextContents();
     expect(titles).toEqual(phases.map((phase) => phase.title));
 
-    const questions = section.getByRole('heading', { level: 3 });
+    const questions = section.locator('[data-faq]').getByRole('heading', { level: 3 });
     await expect(questions).toHaveCount(3);
     const answers = [
       [/how long/i, term('timeline').body],

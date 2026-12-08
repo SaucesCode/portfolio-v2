@@ -25,6 +25,45 @@
   pointer-events: auto;
 }
 
+/* A process step's face, sized to the slab (the drawn face is a size container): the number fills
+   most of it in the wide capitals, the title and payment sit along the bottom edge. */
+.step {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 7cqh 6cqw;
+}
+
+.stepNumber {
+  margin-top: -0.06em;
+  font-family: var(--font-sans);
+  font-size: 46cqh;
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.stepTitle {
+  margin-top: auto;
+  font-family: var(--font-sans);
+  font-size: 11cqh;
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.stepPay {
+  margin-top: 3cqh;
+  font-family: var(--font-mono);
+  font-size: max(0.6875rem, 5cqh);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* Three lines are always reserved, so the label never changes the height of what sits around it. */
 .caption {
   display: -webkit-box;

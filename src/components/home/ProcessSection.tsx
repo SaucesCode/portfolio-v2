@@ -1,5 +1,6 @@
 import { phases, terms, type Term } from '@/data/terms';
 import { Section } from './Section';
+import lines from './Lines.module.css';
 import styles from './ProcessSection.module.css';
 
 const termBody = (id: Term['id']) => {
@@ -15,29 +16,31 @@ const questions = [
 ];
 
 /**
- * The five steps are drawn as a chain of dimensions, one span per step with the payments
- * marked where they fall, then three questions answered in the terms' own words.
+ * The five steps are lines: each one, at the band, steps the page a stop darker toward the closing
+ * section and sets its number on the slab. The three questions follow, always open and never lines.
  */
 export function ProcessSection() {
   return (
-    <Section id="process" label="Process & FAQ" meta={`${phases.length} steps`} title="How a project runs">
-      <ol aria-labelledby="process-title" className={styles.chain}>
-        {phases.map((phase) => (
-          <li key={phase.title} className={styles.step}>
-            <p className={styles.measure}>
-              <span data-phase-title>{phase.title}</span>
-            </p>
-            <p className={styles.note}>{phase.note}</p>
-            {phase.pay && <p className={styles.pay}>{phase.pay}</p>}
+    <Section id="process" label="Process & FAQ" meta={`${phases.length} steps`} title="How a project runs" lead="step:0">
+      <ol aria-labelledby="process-title" className={lines.list}>
+        {phases.map((phase, i) => (
+          <li key={phase.title} data-line={`step:${i}`} className={lines.line}>
+            <h3 data-line-name data-text={phase.title} data-phase-title className={lines.name}>
+              {phase.title}
+            </h3>
+            <div data-line-details className={lines.details}>
+              <p>{phase.note}</p>
+              {phase.pay && <p className={lines.mono}>{phase.pay}</p>}
+            </div>
           </li>
         ))}
       </ol>
 
-      <div className={styles.faq}>
+      <div data-faq className={styles.faq}>
         {questions.map(({ question, answer }) => (
           <div key={question}>
             <h3 className="font-semiwide text-xl leading-tight font-semibold tracking-[-0.01em]">{question}</h3>
-            <p data-answer className="mt-3 max-w-[52ch] text-graphite">
+            <p data-answer className="mt-3 max-w-[52ch]">
               {answer}
             </p>
           </div>
