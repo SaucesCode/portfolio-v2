@@ -14,7 +14,8 @@ interface SectionProps {
   title?: string;
   /** The id of the heading that names the section. Defaults to `<id>-title`. */
   titleId?: string;
-  tone?: 'default' | 'inverse';
+  /** `closing`: About and Contact, dark in both colour schemes. */
+  tone?: 'default' | 'closing';
   /**
    * The line that is active while the band crosses this section's label and heading: its first.
    * Arriving at the section by a link lands the heading there, before any of its lines.

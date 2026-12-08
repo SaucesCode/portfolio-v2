@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { projects } from '../src/data/projects';
 import { services } from '../src/data/services';
 import { phases } from '../src/data/terms';
-import { processPalettes } from '../src/lib/scroll-index/lines';
+import { closingPalette, processPalettes } from '../src/lib/scroll-index/lines';
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 const paletteOf = (slug: string) => projects.find((p) => p.slug === slug)!.index;
@@ -203,6 +203,17 @@ test.describe('The process', () => {
     await expect(page).toHaveURL(/#index$/);
     await expect(page.locator('main')).toHaveCSS('background-color', rgb(projects[0].index.bg));
   });
+});
+
+test('About shows the GitHub graph in the closing palette', async ({ page }) => {
+  await page.goto('/');
+  await atBand(page, 'about');
+  await expect(page.locator('main')).toHaveCSS('background-color', rgb(closingPalette.bg));
+  await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'about');
+  const face = page.locator('[data-slab] [data-face][data-visible]');
+  expect(await face.locator('rect').count()).toBeGreaterThan(300);
+  await expect(face.locator('[data-github-total]')).toHaveText(/^\d[\d,]* contributions in the last year$/);
+  await expect(face.getByRole('link', { name: 'github.com/SaucesCode' })).toHaveAttribute('href', 'https://github.com/SaucesCode');
 });
 
 test.describe('Without JavaScript', () => {

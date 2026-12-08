@@ -7,9 +7,22 @@
   --pad: clamp(1rem, 3.2vw, 2.75rem);
 }
 
-.section[data-sheet-tone='inverse'] {
-  background: var(--wall);
-  color: var(--ink);
+/*
+ * The closing stretch (About and Contact) is dark in both colour schemes, so its tokens are fixed
+ * here rather than taken from the inverse ones, which turn light in dark mode. The ground and ink
+ * match closingPalette in src/lib/scroll-index/lines.ts, which the page itself wears.
+ */
+.section[data-sheet-tone='closing'] {
+  --wall: #141619;
+  --chalk: #22252a;
+  --ink: #e3e4df;
+  --graphite: #a5a9ae;
+  --rule: #3a3d42;
+  --signal: #8e97ff;
+  --signal-ink: #0e1033;
+  --signal-hover: #aab1ff;
+
+  color-scheme: dark;
 }
 
 .inner {

@@ -6,7 +6,7 @@ import { phases } from '@/data/terms';
 import type { Line } from '@/lib/scroll-index/lines';
 import { useIdleMount } from '../live/useIdleMount';
 import { backFace, frontFace, metaOf, morphFor, warmFaces } from '../index/faces';
-import { Slab, SlabWarmup, type SlabTarget } from '../index/Slab';
+import { Slab, SlabWarmup, type DrawnFace, type SlabTarget } from '../index/Slab';
 import { useActiveLine } from './ActiveLine';
 import styles from './HomeStage.module.css';
 
@@ -19,7 +19,7 @@ interface Shown {
   caption: string;
 }
 
-function shownFor(line: Line, turned: boolean, github: React.ReactNode): Shown {
+function shownFor(line: Line, turned: boolean, github: DrawnFace): Shown {
   const side = turned ? 'back' : 'front';
   const face = line.face;
   switch (face.kind) {
@@ -42,7 +42,7 @@ function shownFor(line: Line, turned: boolean, github: React.ReactNode): Shown {
       };
     }
     case 'github':
-      return { target: { key: line.key, slug: line.key, order: line.order, face: { node: github, label: 'GitHub contributions in the last year' } }, caption: '' };
+      return { target: { key: line.key, slug: line.key, order: line.order, face: github }, caption: '' };
     case 'step': {
       const phase = phases[face.index];
       const label = `Step ${face.index + 1} of ${phases.length}: ${phase.title}${phase.pay ? `, ${phase.pay}` : ''}`;

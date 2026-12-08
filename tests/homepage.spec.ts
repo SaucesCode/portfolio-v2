@@ -3,6 +3,7 @@ import { caseStudies, featuredSoftware, featuredWebsite, projects } from '../src
 import { services } from '../src/data/services';
 import { site } from '../src/data/site';
 import { phases, terms } from '../src/data/terms';
+import { closingPalette } from '../src/lib/scroll-index/lines';
 
 const others = projects.filter((project) => !project.caseStudy);
 const term = (id: (typeof terms)[number]['id']) => terms.find((t) => t.id === id)!;
@@ -191,31 +192,33 @@ test.describe('Homepage structure', () => {
   });
 
   for (const scheme of ['light', 'dark'] as const) {
-    test(`the closing section turns the theme over and reads clearly in ${scheme} mode`, async ({ page }) => {
+    test(`the closing section is dark and reads clearly in ${scheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto('/');
+      await page.locator('#about-title').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        scrollBy({ top: r.top + r.height / 2 - innerHeight * (matchMedia('(max-width: 819.98px)').matches ? 0.62 : 0.5), behavior: 'instant' });
+      });
+      await expect(page.locator('#about')).toHaveAttribute('data-active', '');
+      await expect(page.locator('main')).toHaveCSS('background-color', `rgb(${[1, 3, 5].map((i) => parseInt(closingPalette.bg.slice(i, i + 2), 16)).join(', ')})`);
       const colours = await page.evaluate(() => {
         const contact = document.getElementById('contact')!;
-        const css = (el: Element, prop: 'color' | 'backgroundColor') => getComputedStyle(el)[prop];
+        // The line names fill through a layer of their own; their colours are checked with the palettes.
         const texts = [
           contact.querySelector('[data-section-label]')!,
-          ...contact.querySelectorAll('h2'),
-          contact.querySelector('#about p')!,
-          contact.querySelector('[data-availability]')!,
+          document.getElementById('contact-title')!,
+          ...contact.querySelectorAll('#about [data-line-details] p'),
           contact.querySelector('footer p:last-child')!,
         ];
         return {
-          contact: css(contact, 'backgroundColor'),
-          services: css(document.body, 'backgroundColor'),
-          texts: texts.map((el) => css(el, 'color')),
+          ground: getComputedStyle(document.getElementById('main-content')!).backgroundColor,
+          texts: texts.map((el) => getComputedStyle(el).color),
         };
       });
-      if (scheme === 'dark') expect(luminance(colours.contact)).toBeGreaterThan(0.6);
-      else expect(luminance(colours.contact)).toBeLessThan(0.1);
-      expect(Math.abs(luminance(colours.contact) - luminance(colours.services))).toBeGreaterThan(0.5);
+      expect(luminance(colours.ground)).toBeLessThan(0.1);
       expect(colours.texts.length).toBeGreaterThanOrEqual(6);
       for (const [index, text] of colours.texts.entries()) {
-        expect(contrast(text, colours.contact), `text ${index}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(text, colours.ground), `text ${index}`).toBeGreaterThanOrEqual(4.5);
       }
     });
   }

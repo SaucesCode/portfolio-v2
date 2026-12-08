@@ -2,34 +2,38 @@ import { inquiryHref, site } from '@/data/site';
 import { ButtonLink } from '../ButtonLink';
 import { CopyEmail } from '../CopyEmail';
 import { ExternalLink } from '../ExternalLink';
+import lines from './Lines.module.css';
 import { Section, sectionHeading } from './Section';
 
 /**
- * The closing section, in the other theme's colours: a short about, the availability line, and the
- * way to start a project. It ends the page, so it also carries the colophon.
+ * The closing stretch, always dark: About is a line (the slab shows the last year on GitHub), then
+ * the way to start a project. It ends the page, so it also carries the colophon.
  */
 export function AboutContactSection() {
   return (
-    <Section id="contact" label="About · Contact" meta="PH · UTC+8" titleId="contact-title" tone="inverse">
+    <Section id="contact" label="About · Contact" meta="PH · UTC+8" titleId="contact-title" tone="closing" lead="about">
       <div className="mt-10 grid gap-14">
-        <section id="about" aria-labelledby="about-title">
-          <h2 id="about-title" className={sectionHeading}>
+        <section id="about" aria-labelledby="about-title" data-line="about" className={lines.line}>
+          <h2 id="about-title" data-line-name data-text="About me" className={lines.name}>
             About me
           </h2>
-          <p className="mt-6 max-w-[38ch] text-[clamp(1.1875rem,1.1rem+0.4vw,1.375rem)] leading-snug text-pretty">
-            I like building software that’s actually useful to someone. What I enjoy most is the building itself:
-            watching a project go from a plan to something real, piece by piece, until the moment it works. That
-            moment, when a sale goes through, a page loads properly on a phone, or the numbers add up, is the part I
-            never get tired of.
-          </p>
-          <p data-availability className="mt-5 flex items-center gap-2.5 text-[0.9375rem] text-graphite">
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-signal" />
-            {site.availability}
-          </p>
-          <p className="mt-8 max-w-[52ch]">
-            I’m {site.name}, a full-stack software engineer based in the {site.country}. I work across the whole
-            stack: data models and APIs in Django and Node, interfaces in React and Next.js, and WordPress themes in PHP.
-          </p>
+          <div data-line-details className={lines.details}>
+            <p className="max-w-[38ch] text-[clamp(1.1875rem,1.1rem+0.4vw,1.375rem)] leading-snug text-pretty">
+              I like building software that’s actually useful to someone. What I enjoy most is the building itself:
+              watching a project go from a plan to something real, piece by piece, until the moment it works. That
+              moment, when a sale goes through, a page loads properly on a phone, or the numbers add up, is the part I
+              never get tired of.
+            </p>
+            <p data-availability className="flex items-center gap-2.5 text-[0.9375rem] text-graphite">
+              <span aria-hidden className="size-2 shrink-0 rounded-full bg-signal" />
+              {site.availability}
+            </p>
+            <p className="max-w-[52ch]">
+              I’m {site.name}, a full-stack software engineer based in the {site.country}. I work across the whole
+              stack: data models and APIs in Django and Node, interfaces in React and Next.js, and WordPress themes in
+              PHP.
+            </p>
+          </div>
         </section>
 
         <div>

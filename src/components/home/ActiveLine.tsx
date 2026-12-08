@@ -4,8 +4,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { projects } from '@/data/projects';
 import type { Need } from '@/lib/inquiry/rules';
 import { indexLine, lineByKey, type Line } from '@/lib/scroll-index/lines';
+import type { DrawnFace } from '../index/Slab';
 import { HomeStage } from './HomeStage';
 import styles from './ActiveLine.module.css';
+
+/** Faces drawn on the server and handed to the slab: About's GitHub year. */
+export interface PageFaces {
+  github: DrawnFace;
+}
 
 const phoneQuery = '(max-width: 819.98px)';
 
@@ -28,7 +34,7 @@ interface Value {
   setTurned: (turned: boolean) => void;
   contactFocus: Need | null;
   setContactFocus: (id: Need | null) => void;
-  faces: { github: ReactNode };
+  faces: PageFaces;
   publishIndex: (state: IndexState) => void;
 }
 
@@ -60,7 +66,7 @@ function recentre(el: Element) {
  * index decides it; below, the line crossing the band does. The line sets the page's colours, and
  * the slab, in its own layer over the page, shows the line's face.
  */
-export function ActiveLineProvider({ children, faces }: { children: ReactNode; faces: { github: ReactNode } }) {
+export function ActiveLineProvider({ children, faces }: { children: ReactNode; faces: PageFaces }) {
   const [index, setIndex] = useState<IndexState>({ line: indexLine(projects[0]), open: false, atBand: true });
   const [bandKey, setBandKey] = useState<string | null>(null);
   const [turnedFor, setTurnedFor] = useState<string | null>(null);

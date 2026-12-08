@@ -1,0 +1,49 @@
+/* Sized to the slab's face (a size container), in the closing dark's ink. */
+.face {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5cqh;
+  padding: 7cqh 6cqw;
+}
+
+.head,
+.link {
+  font-family: var(--font-mono);
+  font-size: max(0.6875rem, 5cqh);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.grid {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: auto;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2cqh 4cqw;
+}
+
+.total {
+  font-family: var(--font-sans);
+  font-size: 7.5cqh;
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}

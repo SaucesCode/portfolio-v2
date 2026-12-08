@@ -1,5 +1,6 @@
 import { AboutContactSection } from '@/components/home/AboutContactSection';
 import { ActiveLineProvider } from '@/components/home/ActiveLine';
+import { GithubFace, githubFaceLabel } from '@/components/home/GithubFace';
 import { LegacyHash } from '@/components/home/LegacyHash';
 import { ProcessSection } from '@/components/home/ProcessSection';
 import { ServicesSection } from '@/components/home/ServicesSection';
@@ -8,6 +9,7 @@ import { SitePills } from '@/components/pills/SitePills';
 import { SkipLink } from '@/components/SkipLink';
 import { categoryLabels, projects } from '@/data/projects';
 import { site } from '@/data/site';
+import { getContributions, type Contributions } from '@/lib/github/contributions';
 import { getBaseUrl } from '@/lib/seo';
 
 const baseUrl = getBaseUrl();
@@ -51,12 +53,24 @@ const homeJsonLd = {
   ],
 };
 
-export default function HomePage() {
+/** The year on GitHub, or nothing when it has never loaded; a failed daily refresh keeps the last one. */
+async function loadContributions(): Promise<Contributions | null> {
+  try {
+    return await getContributions();
+  } catch (error) {
+    console.error('GitHub contributions unavailable; About shows the profile link instead.', error);
+    return null;
+  }
+}
+
+export default async function HomePage() {
+  const contributions = await loadContributions();
+  const github = { node: <GithubFace data={contributions} />, label: githubFaceLabel(contributions) };
   return (
     <>
       <SkipLink />
       <SitePills onHome />
-      <ActiveLineProvider faces={{ github: null }}>
+      <ActiveLineProvider faces={{ github }}>
         <ProjectIndex />
         <ServicesSection />
         <ProcessSection />

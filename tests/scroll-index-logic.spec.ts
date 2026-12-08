@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { projects } from '../src/data/projects';
 import { services } from '../src/data/services';
 import { blend, contrastRatio, luminance } from '../src/lib/contrast';
+import { parseContributions } from '../src/lib/github/contributions';
 import { iconSvg, J_PATH } from '../src/lib/icon';
 import { closingPalette, indexLine, lineByKey, menuPalette, pageLines, processPalettes, REST_OPACITY } from '../src/lib/scroll-index/lines';
 
@@ -89,5 +91,24 @@ test.describe('Scroll index logic', () => {
     const mid = channels(blend('#000000', '#ffffff', 0.5));
     for (const c of mid) expect(Math.abs(c - 128)).toBeLessThanOrEqual(1);
     expect(blend('#3a1420', '#f3d9de', 1)).toBe('#3a1420');
+  });
+});
+
+test.describe('GitHub contributions', () => {
+  const fixture = readFileSync('tests/fixtures/github-contributions.html', 'utf8');
+
+  test('parses the public contributions page', () => {
+    const data = parseContributions(fixture);
+    expect(data.days.length).toBeGreaterThanOrEqual(365);
+    expect(data.days.length).toBeLessThanOrEqual(371);
+    for (const day of data.days) expect([0, 1, 2, 3, 4]).toContain(day.level);
+    const dates = data.days.map((d) => d.date);
+    expect(dates).toEqual([...dates].sort());
+    const heading = fixture.match(/id="js-contribution-activity-description"[^>]*>\s*([\d,]+)/)![1];
+    expect(data.total).toBe(Number(heading.replace(/,/g, '')));
+  });
+
+  test('throws on a page it does not recognise', () => {
+    expect(() => parseContributions('<html></html>')).toThrow('Unrecognised contributions page');
   });
 });

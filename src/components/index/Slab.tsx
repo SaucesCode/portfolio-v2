@@ -20,7 +20,12 @@ export type SlabFace =
       /** Posters that are not 16:10 are matted instead of cropped. */
       fit?: 'cover' | 'contain';
     }
-  | { node: ReactNode; label: string };
+  | DrawnFace;
+
+export interface DrawnFace {
+  node: ReactNode;
+  label: string;
+}
 
 /** What the slab should show: `key` names the face, `order` decides which way it turns. */
 export interface SlabTarget {
