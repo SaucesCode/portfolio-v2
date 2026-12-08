@@ -11,12 +11,24 @@ const OPEN = 'Put it back together';
 const TRY = `${featuredSoftware.caseStudy}#try`;
 const demo = (page: Page) => page.locator('[data-demo="rowszein"]');
 const demoWindow = (page: Page) => page.locator('#try [data-window]');
-/** Loads the demo fresh: going to the same address with a hash again would not reload the page. */
 /** Where the content before the demo's section ends: the open stack may rise into the section's top margin, never over that. */
 const above = (page: Page) => page.locator('#try').evaluate((el) => el.previousElementSibling!.getBoundingClientRect().bottom);
+/** Loads the demo fresh (the same address with a hash again would not reload) with the section at the top of the screen. */
 const visit = async (page: Page) => {
   await page.goto('about:blank');
   await page.goto(TRY);
+  // Text above the section can reflow after the browser has scrolled to the hash, so put the section in place.
+  await page.locator('#try').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  // ...and wait until it holds still, so nothing is measured mid-scroll.
+  await expect
+    .poll(() =>
+      page.locator('#try').evaluate(async (el) => {
+        const before = el.getBoundingClientRect().top;
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return Math.abs(el.getBoundingClientRect().top - before);
+      }),
+    )
+    .toBeLessThan(2);
 };
 const scene = (page: Page) => page.locator('[data-stack-scene]');
 const toggle = (page: Page) => page.getByRole('button', { name: new RegExp(`${CLOSED}|${OPEN}`) });
