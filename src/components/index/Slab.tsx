@@ -84,8 +84,8 @@ interface Props {
   /** Shown under the slab; the turn-over button sits beside it. */
   children?: ReactNode;
   turn?: { label: string; pressed: boolean; onTurn: () => void };
-  /** The shared name linking the shown project to its case study hero, if it has one. */
-  morphFor?: (slug: string) => string | undefined;
+  /** The shared name linking the shown project to its case study hero, and that case study's path. */
+  morphFor?: (slug: string) => { name: string; href: string } | undefined;
   /** While a project is open the slab is grown, and the caption and turn-over step back and cannot be reached. */
   quiet?: boolean;
   /** The slab stops floating and faces the screen squarely, for a face that is read and clicked. */
@@ -105,6 +105,24 @@ export function Slab({ target, preload, className, children, turn, morphFor, qui
   const run = useRef({ sides, visible: 'front' as Side, angle: 0, busy: false, latest: target });
 
   useEffect(() => (still ? undefined : startTilt(tiltRef.current!)), [still]);
+
+  // The slab takes the shared name only on the way to the shown project's case study. React's development
+  // build keeps a name registered after the slab drops it, so carrying names while turning would leave a
+  // stale one to clash with the case study's when that page opens.
+  const [leaving, setLeaving] = useState<string | null>(null);
+  useEffect(() => {
+    if (!morphFor) return;
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href]');
+      if (!link || link.origin !== location.origin) return;
+      const state = run.current;
+      const slug = state.sides[state.visible].slug;
+      if (morphFor(slug)?.href === link.pathname) setLeaving(slug);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [morphFor]);
 
   const advance = useCallback(async () => {
     const state = run.current;
@@ -135,7 +153,7 @@ export function Slab({ target, preload, className, children, turn, morphFor, qui
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target.key, advance]);
 
-  const morph = morphFor?.(sides[visible].slug);
+  const morph = leaving && leaving === sides[visible].slug ? morphFor?.(leaving)?.name : undefined;
 
   return (
     <div className={cn(styles.slab, still && styles.still, className)} data-slab data-shown={sides[visible].slug} data-morph={morph}>

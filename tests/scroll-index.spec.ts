@@ -357,6 +357,30 @@ test.describe('The compass', () => {
     await expect(page.locator('#about')).toBeInViewport();
   });
 
+  test('a jump that leaves the band between lines still hands the slab to the nearest one', async ({ page }) => {
+    await page.goto('/');
+    // As a menu jump can land: the band in the gap between the Services heading and its first line,
+    // with the index's project still on the slab from before the jump.
+    await page.locator('#services').evaluate((section) => {
+      const band = innerHeight * (matchMedia('(max-width: 819.98px)').matches ? 0.62 : 0.5);
+      const lead = section.querySelector('[data-line-lead]')!.getBoundingClientRect();
+      const first = section.querySelector('[data-line]')!.getBoundingClientRect();
+      scrollBy({ top: (lead.bottom + first.top) / 2 - band, behavior: 'instant' });
+    });
+    const first = services[0];
+    await expect(line(page, `service:${first.id}`)).toHaveAttribute('data-active', '');
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', first.lead);
+  });
+
+  test('Contact in the menu lands on Contact, and the slab shows it', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'James Patrick De Mesa' }).click();
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Contact' }).click();
+    await expect(page.getByRole('heading', { name: 'Have something to build?' })).toBeInViewport();
+    await expect(line(page, 'contact')).toHaveAttribute('data-active', '');
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'contact');
+  });
+
   test('the compass keeps clear of the reading column, the slab and its turn-over', async ({ page, isMobile }) => {
     test.skip(isMobile, 'The compass is a desktop instrument.');
     for (const [width, height] of [[1280, 800], [1440, 900], [1366, 625], [900, 600], [1440, 600]]) {

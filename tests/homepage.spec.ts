@@ -91,12 +91,13 @@ test.describe('Homepage structure', () => {
   test('the index comes first, then services, process, about and contact, each with its own heading', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('#main-content > div > section').evaluateAll((els) => els.map((el) => el.id));
-    expect(ids).toEqual(['index', 'services', 'process', 'contact']);
+    expect(ids).toEqual(['index', 'services', 'process', 'closing']);
     for (const id of ['services', 'process', 'about', 'contact']) {
       await expect(page.locator(`#${id} h2`).first(), `#${id} heading`).toBeVisible();
     }
     // About opens the closing section; its heading comes before the contact heading.
-    await expect(page.locator('#contact #about')).toHaveCount(1);
+    await expect(page.locator('#closing #about')).toHaveCount(1);
+    await expect(page.locator('#closing #contact'), 'Contact is its own anchor, so links land on it').toHaveCount(1);
     const order = await page.evaluate(() =>
       ['index', 'services', 'process', 'about-title', 'contact-title'].map((id) => document.getElementById(id)!.getBoundingClientRect().top),
     );
@@ -183,7 +184,7 @@ test.describe('Homepage structure', () => {
 
   test('the closing section holds the about text and the contact form', async ({ page }) => {
     await page.goto('/');
-    const about = page.locator('#contact #about');
+    const about = page.locator('#closing #about');
     await expect(about.getByText('I like building software that’s actually useful to someone.', { exact: false })).toBeVisible();
     await expect(about.getByText(site.availability)).toBeVisible();
 
@@ -204,7 +205,7 @@ test.describe('Homepage structure', () => {
       await expect(page.locator('#about')).toHaveAttribute('data-active', '');
       await expect(page.locator('main')).toHaveCSS('background-color', `rgb(${[1, 3, 5].map((i) => parseInt(closingPalette.bg.slice(i, i + 2), 16)).join(', ')})`);
       const colours = await page.evaluate(() => {
-        const contact = document.getElementById('contact')!;
+        const contact = document.getElementById('closing')!;
         // The line names fill through a layer of their own; their colours are checked with the palettes.
         const texts = [
           contact.querySelector('[data-section-label]')!,
@@ -247,7 +248,7 @@ test.describe('Section headings', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
       const broken = await page.evaluate(() =>
-        [...document.querySelectorAll('#services h2, #process h2, #contact h2')].flatMap((h) => {
+        [...document.querySelectorAll('#services h2, #process h2, #closing h2')].flatMap((h) => {
           const text = h.firstChild as Text;
           const words: string[] = [];
           let at = 0;

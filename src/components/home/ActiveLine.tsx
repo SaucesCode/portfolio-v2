@@ -68,6 +68,29 @@ function recentre(el: Element) {
   window.scrollBy({ top: name.top + name.height / 2 - band, behavior: 'instant' });
 }
 
+/** How long the page must be still before a jump that left the band empty is settled. */
+const SETTLE_MS = 120;
+
+/**
+ * The line nearest the band, for when scrolling has stopped with no line on it and the line that was
+ * active is nowhere on screen: a jump from the menu or the compass, not a pause between two lines.
+ */
+function nearestLine(main: HTMLElement, current: string | null): string | null {
+  const band = window.innerHeight * (isPhone() ? 0.62 : 0.5);
+  // Over the index, the index decides.
+  const index = main.querySelector('#index')?.getBoundingClientRect();
+  if (index && index.top <= band && index.bottom >= band) return null;
+  const candidates = [...main.querySelectorAll<HTMLElement>('[data-line], [data-line-lead]')].filter((el) => !el.closest('#index'));
+  const keyOf = (el: HTMLElement) => (el.dataset.line ?? el.dataset.lineLead)!;
+  const rects = candidates.map((el) => ({ key: keyOf(el), rect: el.getBoundingClientRect() }));
+  if (rects.some(({ rect }) => rect.top <= band && rect.bottom >= band)) return null;
+  const onScreen = (key: string) => rects.some((r) => r.key === key && r.rect.bottom > 0 && r.rect.top < window.innerHeight);
+  if (current && onScreen(current)) return null;
+  const distance = ({ rect }: { rect: DOMRect }) => (rect.top > band ? rect.top - band : band - rect.bottom);
+  const nearest = rects.reduce<(typeof rects)[number] | null>((best, r) => (!best || distance(r) < distance(best) ? r : best), null);
+  return nearest && onScreen(nearest.key) ? nearest.key : null;
+}
+
 /**
  * The homepage's main element and the one thing it follows: the active line. Above the band the
  * index decides it; below, the line crossing the band does. The line sets the page's colours, and
@@ -116,10 +139,22 @@ export function ActiveLineProvider({ children, faces, nav }: { children: ReactNo
       if (active) requestAnimationFrame(() => recentre(active));
       watch();
     };
+    // The band is one pixel tall, so a fast or smooth jump can carry every line past it between frames,
+    // or stop with the band in a gap. Once the page is still, such a jump settles on the nearest line.
+    let settle = 0;
+    const onScroll = () => {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        setBandKey((current) => nearestLine(main, current) ?? current);
+      }, SETTLE_MS);
+    };
     watch();
     media.addEventListener('change', onBreakpoint);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       media.removeEventListener('change', onBreakpoint);
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(settle);
       observer?.disconnect();
     };
   }, []);

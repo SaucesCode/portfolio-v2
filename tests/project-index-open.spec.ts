@@ -70,15 +70,24 @@ for (const motion of ['no-preference', 'reduce'] as const) {
   });
 }
 
-test('the slab carries the case study’s shared name while its project is shown', async ({ page, isMobile }) => {
+test('the slab takes the case study’s shared name only on the way to it, never while browsing', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Hover is checked on desktop.');
   await page.goto('/');
+  // React tracks a shared name from when it is given; a name the slab dropped while turning would still
+  // count as mounted, and clash with the case study's when that page opens.
   await name(page, 'QuickAid').hover();
   await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'quickaid');
-  await expect(page.locator('[data-slab]')).toHaveAttribute('data-morph', 'work-quickaid');
-  await name(page, 'Kinetix Athletics').hover();
-  await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'kinetix-athletics');
   await expect(page.locator('[data-slab]')).not.toHaveAttribute('data-morph', /.+/);
+  await page.evaluate(() => {
+    const slab = document.querySelector('[data-slab]')!;
+    new MutationObserver(() => {
+      (window as unknown as { morphs: string[] }).morphs.push(slab.getAttribute('data-morph') ?? '');
+    }).observe(slab, { attributeFilter: ['data-morph'] });
+    (window as unknown as { morphs: string[] }).morphs = [];
+  });
+  await name(page, 'QuickAid').click();
+  await expect(page).toHaveURL(/\/work\/quickaid$/);
+  expect(await page.evaluate(() => (window as unknown as { morphs: string[] }).morphs)).toContain('work-quickaid');
 });
 
 test.describe('An opened project on a sharp screen', () => {
