@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { site } from '@/data/site';
+import { inquiryMailto } from '@/lib/inquiry/email';
 import { checkField, MESSAGE_MAX, needs, timelines, type Field, type Need } from '@/lib/inquiry/rules';
 import { CopyEmail } from '../CopyEmail';
 import panel from '../panel/Panel.module.css';
@@ -9,7 +10,13 @@ import { INQUIRY_OPEN_EVENT, type InquiryOpenDetail } from './open';
 import styles from './InquiryPanel.module.css';
 
 type Draft = Record<Field, string>;
-type Status = { kind: 'editing' } | { kind: 'sending' } | { kind: 'sent'; email: string } | { kind: 'failed'; limited: boolean };
+type Status =
+  | { kind: 'editing' }
+  | { kind: 'sending' }
+  | { kind: 'sent'; email: string }
+  | { kind: 'failed'; limited: boolean }
+  // Sending is off, and the inquiry went to the visitor's own email app; whether it was sent is theirs.
+  | { kind: 'handed' };
 
 const DRAFT_KEY = 'inquiry:draft';
 const STARTED_KEY = 'inquiry:started';
@@ -76,7 +83,7 @@ export function InquiryPanel() {
       // A choice already in the draft is the visitor's; a need chosen on the way in never replaces it.
       return need && !started.need ? { ...started, need } : started;
     });
-    setStatus((current) => (current.kind === 'sent' ? { kind: 'editing' } : current));
+    setStatus((current) => (current.kind === 'sent' || current.kind === 'handed' ? { kind: 'editing' } : current));
     if (saved?.startedAt) startedAt.current = saved.startedAt;
     if (!startedAt.current) startedAt.current = Date.now();
     // Ask before the visitor types whether sending works; if the check itself fails, the form stays.
@@ -127,6 +134,18 @@ export function InquiryPanel() {
     if (draft[field].trim()) setErrors((current) => ({ ...current, [field]: checkField(field, draft[field]) ?? undefined }));
   };
 
+  const fallbackHref = inquiryMailto(site.email, draft);
+
+  // The draft stays: nothing tells the page whether the visitor sent the email in the end.
+  const handOff = () => {
+    const link = document.createElement('a');
+    link.href = fallbackHref;
+    formRef.current?.append(link);
+    link.click();
+    link.remove();
+    setStatus({ kind: 'handed' });
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (status.kind === 'sending') return;
@@ -134,6 +153,7 @@ export function InquiryPanel() {
     setErrors(found);
     const first = order.find((field) => found[field]);
     if (first) return focusField(first);
+    if (!available) return handOff();
 
     setStatus({ kind: 'sending' });
     const trap = (formRef.current?.elements.namedItem('hp_leave_empty') as HTMLInputElement | null)?.value ?? '';
@@ -163,7 +183,6 @@ export function InquiryPanel() {
     }
   };
 
-  const fallbackHref = `mailto:${site.email}?subject=${encodeURIComponent('Project inquiry')}&body=${encodeURIComponent(draft.message)}`;
   const describedBy = (field: Field, extra?: string) => [errors[field] && `inquiry-${field}-error`, extra].filter(Boolean).join(' ') || undefined;
   const error = (field: Field) =>
     errors[field] && (
@@ -191,15 +210,22 @@ export function InquiryPanel() {
           </button>
         </header>
 
-        {!available && status.kind !== 'sent' ? (
-          <div className={`${panel.body} ${styles.stack}`}>
-            <p>The form isn’t taking messages right now. Email James instead:</p>
+        {status.kind === 'handed' ? (
+          <div className={`${panel.body} ${styles.stack}`} role="status">
+            <p className={styles.sentTitle}>Your email app should open with this ready to send.</p>
+            <p className={panel.note}>Nothing opened? Copy James’s address and paste your message into any email.</p>
             <div className={styles.fallback}>
               <a href={fallbackHref} className={panel.mail}>
-                Email James
+                Open it again
               </a>
               <CopyEmail email={site.email} />
             </div>
+            <button type="button" className={`${panel.submit} ${styles.send}`} onClick={() => setStatus({ kind: 'editing' })}>
+              <span>Back to the form</span>
+              <span aria-hidden className={panel.arrow}>
+                ←
+              </span>
+            </button>
           </div>
         ) : status.kind === 'sent' ? (
           <div className={`${panel.body} ${styles.stack}`} role="status">
@@ -342,7 +368,7 @@ export function InquiryPanel() {
 
             <div className={styles.foot}>
               <button type="submit" className={`${panel.submit} ${styles.send}`} disabled={sending} aria-disabled={sending}>
-                <span>{sending ? 'Sending…' : 'Send to James'}</span>
+                <span>{sending ? 'Sending…' : available ? 'Send to James' : 'Open in your email app'}</span>
                 <span aria-hidden className={panel.arrow}>
                   →
                 </span>
@@ -350,7 +376,7 @@ export function InquiryPanel() {
               <p className={panel.note}>
                 James replies within one business day.
                 <br />
-                Your message is emailed to James; this site doesn’t store it.
+                {available ? 'Your message is emailed to James; this site doesn’t store it.' : 'Sending opens your email app with all of this filled in.'}
               </p>
             </div>
           </form>

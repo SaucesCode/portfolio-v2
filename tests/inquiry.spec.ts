@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { composeInquiryEmail } from '../src/lib/inquiry/email';
+import { composeInquiryEmail, inquiryMailto } from '../src/lib/inquiry/email';
 import { checkField, parseInquiry } from '../src/lib/inquiry/rules';
 
 const long = 'We need stock tracking for two shops.';
@@ -52,6 +52,25 @@ test.describe('Inquiry rules', () => {
     expect(text).toContain('When: Within a month');
     expect(text).toContain('Reply to this email to answer Ana (ana@example.com).');
     expect(composeInquiryEmail({ need: 'unsure', name: 'Bo', email: 'b@c.co', message: long }).text).toContain('When: Not given');
+  });
+
+  test('the mail-app version carries the whole inquiry, without the line meant for James’s reply', () => {
+    const message = `${long}\nLine two & more`;
+    const href = inquiryMailto('james@example.com', { need: 'wordpress', timeline: '', name: ' Ana ', email: 'ana@example.com', message });
+    expect(href.startsWith('mailto:james@example.com?subject=')).toBe(true);
+    const url = new URL(href);
+    expect(url.searchParams.get('subject')).toBe('Project inquiry: A WordPress site from Ana');
+    const body = url.searchParams.get('body')!;
+    expect(body).toContain('Need: A WordPress site');
+    expect(body).toContain('When: Not given');
+    expect(body).toContain(message);
+    expect(body).not.toContain('Reply to this email');
+  });
+
+  test('a draft that is not complete still goes to the mail app with what was typed', () => {
+    const url = new URL(inquiryMailto('james@example.com', { need: '', timeline: '', name: '', email: '', message: 'Half a thought' }));
+    expect(url.searchParams.get('subject')).toBe('Project inquiry');
+    expect(url.searchParams.get('body')).toBe('Half a thought');
   });
 });
 
@@ -213,6 +232,7 @@ test.describe('Project form', () => {
     await expect(form.getByRole('textbox', { name: 'Tell me about it' })).toHaveValue(message);
     const fallback = form.getByRole('link', { name: 'Email it instead' });
     await expect(fallback).toHaveAttribute('href', new RegExp(`^mailto:.*${encodeURIComponent('two bakeries')}`));
+    await expect(fallback, 'the whole inquiry, not only the message').toHaveAttribute('href', new RegExp(encodeURIComponent('Need: A business system or web app')));
     await expect(form.getByRole('button', { name: 'Copy address' })).toBeVisible();
   });
 
@@ -279,15 +299,47 @@ test.describe('Project form', () => {
     expect(await trap.getAttribute('name')).not.toMatch(/company|organization|name|email|phone|address/i);
   });
 
-  test('when sending is switched off, the form says so before anyone types', async ({ page }) => {
-    await page.route('**/api/inquiry', (route) =>
-      route.request().method() === 'GET' ? route.fulfill({ json: { enabled: false } }) : route.fallback(),
-    );
+  test('when sending is switched off, the form stays and hands the whole inquiry to the visitor’s email app', async ({ page }) => {
+    let posted = false;
+    await page.route('**/api/inquiry', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: false } });
+      posted = true;
+      return route.abort();
+    });
+    // A mail app cannot open in the test browser; record where the page sends the visitor instead.
+    await page.addInitScript(() => {
+      (window as unknown as { mailto: string[] }).mailto = [];
+      document.addEventListener(
+        'click',
+        (event) => {
+          const link = (event.target as Element).closest?.('a[href^="mailto:"]') as HTMLAnchorElement | null;
+          if (!link || link.closest('[data-inquiry]') || link.hasAttribute('data-inquiry')) return;
+          (window as unknown as { mailto: string[] }).mailto.push(link.href);
+          event.preventDefault();
+        },
+        true,
+      );
+    });
+    const handed = () => page.evaluate(() => (window as unknown as { mailto: string[] }).mailto);
     await page.goto('/');
     const form = await openForm(page);
-    await expect(form.getByText('The form isn’t taking messages right now. Email James instead:')).toBeVisible();
-    await expect(form.getByRole('link', { name: 'Email James' })).toHaveAttribute('href', /^mailto:/);
+    await expect(form.getByText('Sending opens your email app with all of this filled in.')).toBeVisible();
+    const open = form.getByRole('button', { name: 'Open in your email app' });
+    await open.click();
+    await expect(form.getByText('Choose what you need.')).toBeVisible();
+    expect(await handed(), 'nothing is handed over until the form is complete').toEqual([]);
+    await fill(form);
+    await open.click();
+    await expect(form.getByRole('status')).toContainText('Your email app should open with this ready to send.');
+    const [href] = await handed();
+    expect(href).toMatch(/^mailto:/);
+    expect(new URL(href).searchParams.get('subject')).toBe('Project inquiry: A business system or web app from Ana Panel');
+    expect(new URL(href).searchParams.get('body')).toContain(message);
     await expect(form.getByRole('button', { name: 'Copy address' })).toBeVisible();
+    await expect(form.getByRole('link', { name: 'Open it again' })).toHaveAttribute('href', href);
+    await form.getByRole('button', { name: 'Back to the form' }).click();
+    await expect(form.getByRole('textbox', { name: 'Tell me about it' })).toHaveValue(message);
+    expect(posted, 'the switched-off endpoint is never asked to send').toBe(false);
   });
 
   test('the whole form sheet fits on a short laptop screen', async ({ page, isMobile }) => {

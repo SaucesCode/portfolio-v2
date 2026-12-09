@@ -53,6 +53,12 @@
   --ink: var(--copy-bg);
 }
 
+/* Square, like the rest of the panel. */
+.fallback button,
+.fallback button > span:first-child {
+  border-radius: 0;
+}
+
 .foot {
   display: grid;
   gap: 1rem;
