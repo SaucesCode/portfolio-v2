@@ -1,15 +1,15 @@
 /*
  * The compass box is 200 x 144 px with the pivot at (100px, --pivot-y). The dial's 340 x 150 drawing
  * is set at 45 % (153 x 67.5 px), placed so its own pivot (170, 140) lands on that point. It stands
- * at the foot of the slab's column, lined up with the slab's left edge, clear of the reading column,
- * and close to the bottom edge so that short laptop windows still fit it below the slab.
+ * in the slab's rig, at the foot of its column and lined up with the slab's left edge, and close to
+ * the bottom edge so that short laptop windows still fit it below the slab.
  */
 .compass {
   --pivot-y: 110px;
 
   position: absolute;
-  right: calc(var(--pad) + 1.5vw + var(--slab-width) - 200px);
   bottom: 0.75rem;
+  left: 0;
   width: 200px;
   height: 144px;
   color: var(--page-ink);

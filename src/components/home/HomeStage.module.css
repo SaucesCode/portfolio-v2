@@ -1,7 +1,7 @@
 /*
  * The slab's layer shares the page's grid cell and sticks to the screen for the whole page: beside
- * the content on the right from tablet width, a card across the top on phones. Only the slab itself
- * takes the pointer; the rest of the layer lets clicks through to the page.
+ * the content from tablet width, on the side the active line's section gives it (data-side), a card
+ * across the top on phones. Only the slab itself takes the pointer; the rest lets clicks through.
  */
 .layer {
   --pad: clamp(1rem, 3.2vw, 2.75rem);
@@ -16,10 +16,32 @@
   pointer-events: none;
 }
 
+/*
+ * The rig is the slab's column on the right. On the left side it slides across by the width between
+ * the two columns (the layer is the container that 100cqw measures), carrying the compass with it.
+ */
+.rig {
+  position: absolute;
+  inset-block: 0;
+  right: calc(var(--pad) + 1.5vw);
+  width: var(--slab-width);
+  transition: transform 450ms var(--ease-in-out);
+}
+
+.layer[data-side='left'] .rig {
+  transform: translateX(calc(-1 * (100cqw - 2 * (var(--pad) + 1.5vw) - var(--slab-width))));
+}
+
+@media (min-width: 51.25rem) {
+  .layer {
+    container-type: inline-size;
+  }
+}
+
 .slab {
   position: absolute;
   top: 50%;
-  right: calc(var(--pad) + 1.5vw);
+  right: 0;
   width: var(--slab-width);
   transform: translateY(-60%);
   pointer-events: auto;
@@ -112,6 +134,10 @@
       visibility 0s var(--dur-component);
   }
 
+  .rig {
+    display: contents;
+  }
+
   .slab {
     position: static;
     width: auto;
@@ -130,7 +156,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .layer {
+  .layer,
+  .rig {
     transition: none;
   }
 }

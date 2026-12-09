@@ -1,4 +1,5 @@
 import { inquiryHref, site } from '@/data/site';
+import { slabSide } from '@/lib/scroll-index/lines';
 import { CopyEmail } from '../CopyEmail';
 import { ExternalLink } from '../ExternalLink';
 import { ContactChoices } from './ContactChoices';
@@ -11,7 +12,7 @@ import { Section } from './Section';
  */
 export function AboutContactSection() {
   return (
-    <Section id="contact" label="About · Contact" meta="PH · UTC+8" titleId="contact-title" tone="closing" lead="about">
+    <Section id="contact" label="About · Contact" meta="PH · UTC+8" titleId="contact-title" tone="closing" lead="about" slab={slabSide.about}>
       <div className="mt-10 grid gap-14">
         <section id="about" aria-labelledby="about-title" data-line="about" className={lines.line}>
           <h2 id="about-title" data-line-name data-text="About me" className={lines.name}>

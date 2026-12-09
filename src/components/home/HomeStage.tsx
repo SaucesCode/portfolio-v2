@@ -3,7 +3,7 @@
 import { projects } from '@/data/projects';
 import { services } from '@/data/services';
 import { phases } from '@/data/terms';
-import type { Line } from '@/lib/scroll-index/lines';
+import { slabSide, type Line } from '@/lib/scroll-index/lines';
 import { useIdleMount } from '../live/useIdleMount';
 import { backFace, frontFace, metaOf, morphFor, warmFaces } from '../index/faces';
 import { Compass } from '../nav/Compass';
@@ -78,22 +78,25 @@ export function HomeStage() {
   const atContact = line.face.kind === 'contact';
 
   return (
-    <div className={styles.layer} data-stage-layer data-at-contact={atContact || undefined}>
-      <Slab
-        className={styles.slab}
-        target={shown.target}
-        preload={line.key === `project:${projects[0].slug}`}
-        morphFor={morphFor}
-        quiet={indexOpen}
-        still={atContact}
-        turn={shown.turnLabel ? { label: shown.turnLabel, pressed: turned, onTurn: () => setTurned(!turned) } : undefined}
-      >
-        {/* Where the list has no room beside the names, the active project's label rides under the slab. */}
-        <p className={styles.caption} aria-hidden>
-          {shown.caption}
-        </p>
-      </Slab>
-      <Compass />
+    <div className={styles.layer} data-stage-layer data-side={slabSide[line.section]} data-at-contact={atContact || undefined}>
+      {/* The slab and the compass under it cross the page together when the slab changes sides. */}
+      <div className={styles.rig} data-slab-rig>
+        <Slab
+          className={styles.slab}
+          target={shown.target}
+          preload={line.key === `project:${projects[0].slug}`}
+          morphFor={morphFor}
+          quiet={indexOpen}
+          still={atContact}
+          turn={shown.turnLabel ? { label: shown.turnLabel, pressed: turned, onTurn: () => setTurned(!turned) } : undefined}
+        >
+          {/* Where the list has no room beside the names, the active project's label rides under the slab. */}
+          <p className={styles.caption} aria-hidden>
+            {shown.caption}
+          </p>
+        </Slab>
+        <Compass />
+      </div>
       {warm && <SlabWarmup faces={warmFaces} />}
     </div>
   );

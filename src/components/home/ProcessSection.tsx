@@ -1,4 +1,5 @@
 import { phases, terms, type Term } from '@/data/terms';
+import { slabSide } from '@/lib/scroll-index/lines';
 import { Section } from './Section';
 import lines from './Lines.module.css';
 import styles from './ProcessSection.module.css';
@@ -21,7 +22,7 @@ const questions = [
  */
 export function ProcessSection() {
   return (
-    <Section id="process" label="Process & FAQ" meta={`${phases.length} steps`} title="How a project runs" lead="step:0">
+    <Section id="process" label="Process & FAQ" meta={`${phases.length} steps`} title="How a project runs" lead="step:0" slab={slabSide.process}>
       <ol aria-labelledby="process-title" className={lines.list}>
         {phases.map((phase, i) => (
           <li key={phase.title} data-line={`step:${i}`} className={lines.line}>

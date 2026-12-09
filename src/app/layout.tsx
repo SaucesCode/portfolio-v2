@@ -19,7 +19,7 @@ const archivo = Archivo({
   display: 'swap',
 });
 
-// The mono lettering: the index's project details, the pills, section labels and spec tables. One weight keeps it light.
+// The mono lettering: the index's project details, the bar's controls, section labels and spec tables. One weight keeps it light.
 const plexMono = IBM_Plex_Mono({
   subsets: ['latin'],
   weight: '500',

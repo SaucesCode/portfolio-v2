@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Side } from '@/lib/scroll-index/lines';
 import styles from './Section.module.css';
 
 /** A section's own heading, in the index's wide capitals, one size for every section after it. */
@@ -21,13 +22,15 @@ interface SectionProps {
    * Arriving at the section by a link lands the heading there, before any of its lines.
    */
   lead?: string;
+  /** The side the slab stands on beside this section (see slabSide); the content takes the other. */
+  slab: Side;
   children: ReactNode;
 }
 
 /** A homepage section after the index: a ruled mono label, then the content on the site's own ground. */
-export function Section({ id, label, meta, title, titleId = `${id}-title`, tone = 'default', lead, children }: SectionProps) {
+export function Section({ id, label, meta, title, titleId = `${id}-title`, tone = 'default', lead, slab, children }: SectionProps) {
   return (
-    <section id={id} aria-labelledby={titleId} data-sheet-tone={tone} className={styles.section}>
+    <section id={id} aria-labelledby={titleId} data-sheet-tone={tone} data-slab-side={slab} className={styles.section}>
       <div className={styles.inner}>
         <div data-line-lead={lead}>
           <p data-section-label className={styles.label}>

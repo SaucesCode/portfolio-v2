@@ -1,7 +1,7 @@
 /*
  * The sections after the index sit on the page's colours, which follow the active line. Each opens
  * with a hairline and a mono label, the way the index labels its projects. From tablet width the
- * content keeps clear of the slab's column on the right.
+ * content keeps clear of the slab's column, on whichever side the slab stands beside the section.
  */
 .section {
   --pad: clamp(1rem, 3.2vw, 2.75rem);
@@ -32,8 +32,16 @@
 }
 
 @media (min-width: 51.25rem) {
-  .inner {
-    padding-right: calc(var(--pad) + 1.5vw + var(--slab-width) + 3rem - max(0px, (100vw - 85rem) / 2));
+  .section {
+    --slab-column: calc(var(--pad) + 1.5vw + var(--slab-width) + 3rem - max(0px, (100vw - 85rem) / 2));
+  }
+
+  .section[data-slab-side='right'] .inner {
+    padding-right: var(--slab-column);
+  }
+
+  .section[data-slab-side='left'] .inner {
+    padding-left: var(--slab-column);
   }
 }
 

@@ -9,6 +9,14 @@ export interface Palette {
 
 export type SectionId = 'index' | 'services' | 'process' | 'about' | 'contact';
 
+export type Side = 'left' | 'right';
+
+/**
+ * Which side of the page the slab stands on, from tablet width, while a section holds the active
+ * line. It changes sides from section to section, and each section's text reads on the other side.
+ */
+export const slabSide: Record<SectionId, Side> = { index: 'right', services: 'left', process: 'right', about: 'left', contact: 'left' };
+
 /** What the slab shows while a line is active. */
 export type LineFace = { kind: 'project'; slug: string } | { kind: 'step'; index: number } | { kind: 'github' } | { kind: 'contact' };
 

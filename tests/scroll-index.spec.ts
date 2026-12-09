@@ -25,6 +25,14 @@ async function atBand(page: Page, key: string) {
   await expect(line(page, key)).toHaveAttribute('data-active', '');
 }
 
+/** Waits until the slab has finished crossing to its side of the page. */
+async function slabSettled(page: Page) {
+  await page.waitForFunction(() => {
+    const rig = document.querySelector('[data-slab-rig]');
+    return !rig || rig.getAnimations().length === 0;
+  });
+}
+
 const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 test.describe('One index, top to bottom', () => {
@@ -63,6 +71,30 @@ test.describe('One index, top to bottom', () => {
     await expect(page.locator('main')).toHaveCSS('background-color', rgb(paletteOf('thread-and-form').bg));
   });
 
+  test('the slab changes sides with the sections, and the reading column takes the other', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'On phones the slab is a card across the top.');
+    await page.goto('/');
+    const layer = page.locator('[data-stage-layer]');
+    for (const [key, side] of [['service:backend', 'left'], ['step:2', 'right'], ['about', 'left'], ['contact', 'left'], ['service:applications', 'left']] as const) {
+      await atBand(page, key);
+      await expect(layer, key).toHaveAttribute('data-side', side);
+      await slabSettled(page);
+      const { slab, name, width } = await page.evaluate((k) => {
+        const rect = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
+        return { slab: rect(document.querySelector('[data-stage-layer] [data-slab]')!), name: rect(document.querySelector(`[data-line="${k}"] [data-line-name]`)!), width: innerWidth };
+      }, key);
+      if (side === 'left') {
+        expect(slab.right, key).toBeLessThanOrEqual(width / 2);
+        expect(name.left, key).toBeGreaterThanOrEqual(slab.right);
+      } else {
+        expect(slab.left, key).toBeGreaterThanOrEqual(width / 2);
+        expect(name.right, key).toBeLessThanOrEqual(slab.left);
+      }
+    }
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(layer).toHaveAttribute('data-side', 'right');
+  });
+
   test('a gap after the last service keeps it as the line', async ({ page }) => {
     await page.goto('/');
     const last = services.at(-1)!;
@@ -79,6 +111,7 @@ test.describe('One index, top to bottom', () => {
     for (const service of services) {
       const key = `service:${service.id}`;
       await atBand(page, key);
+      await slabSettled(page);
       const boxes = await page.evaluate(
         ([active, phone]) => {
           const rect = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
@@ -92,7 +125,8 @@ test.describe('One index, top to bottom', () => {
       );
       expect(boxes.stage.top, key).toBeGreaterThanOrEqual(0);
       expect(boxes.stage.bottom, key).toBeLessThanOrEqual(boxes.height);
-      if (!isMobile) expect(boxes.stage.left, key).toBeGreaterThanOrEqual(boxes.width * 0.55);
+      // Beside the services the slab stands on the left, and the lines read on the right.
+      if (!isMobile) expect(boxes.stage.right, key).toBeLessThanOrEqual(boxes.width * 0.45);
       for (const name of boxes.names) expect(overlaps(boxes.stage, name), key).toBe(false);
     }
   });
@@ -331,16 +365,17 @@ test.describe('The compass', () => {
       await atBand(page, 'service:backend');
       await expect(compass(page)).toHaveCSS('transform', 'none');
       const box = await compass(page).evaluate((el) => el.getBoundingClientRect().toJSON());
-      const textRight = await page.evaluate(() => {
-        let right = 0;
+      await slabSettled(page);
+      const text = await page.evaluate(() => {
+        const rects: DOMRect[] = [];
         for (const el of document.querySelectorAll('main [data-line], main [data-line-lead]')) {
           const range = document.createRange();
           range.selectNodeContents(el);
-          for (const r of range.getClientRects()) if (r.bottom > 0 && r.top < innerHeight && r.width > 0) right = Math.max(right, r.right);
+          for (const r of range.getClientRects()) if (r.bottom > 0 && r.top < innerHeight && r.width > 0) rects.push(r.toJSON());
         }
-        return right;
+        return rects;
       });
-      expect(box.left, `right of the text at ${width}x${height}`).toBeGreaterThanOrEqual(textRight);
+      for (const r of text) expect(overlaps(box, r), `clear of the text at ${width}x${height}`).toBe(false);
       for (const sel of ['[data-slab]', '[data-slab-foot]']) {
         const other = await page.locator(`[data-stage-layer] ${sel}`).first().evaluate((el) => el.getBoundingClientRect().toJSON());
         expect(overlaps(box, other), `clear of ${sel} at ${width}x${height}`).toBe(false);
