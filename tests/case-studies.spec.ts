@@ -161,7 +161,7 @@ test.describe('Case studies: content and SEO', () => {
     for (const project of caseStudies) {
       await expect(page.getByRole('main').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
     }
-    await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: site.name })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: site.name })).toBeVisible();
     // The capsule buttons must be styled here too: the 404 route only receives the layout's stylesheet.
     const radius = await page.getByRole('main').getByRole('link', { name: 'Back to the homepage' }).evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
     expect(radius).toBeGreaterThan(20);

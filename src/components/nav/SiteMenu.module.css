@@ -1,0 +1,114 @@
+/*
+ * A full-screen index of the site. It wears --menu-bg and --menu-ink: the page's current colours when
+ * it opens, then the colours of whichever destination is pointed at. It fades and drops in over
+ * 300 ms, and leaves the same way (where the browser can animate a closing dialog).
+ */
+.menu {
+  --pad: clamp(1rem, 3.2vw, 2.75rem);
+
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0.5rem var(--pad) var(--pad);
+  border: 0;
+  background: var(--menu-bg, var(--wall));
+  color: var(--menu-ink, var(--ink));
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(-1.5rem);
+  transition:
+    background-color 300ms var(--ease-in-out),
+    color 300ms var(--ease-in-out),
+    opacity 300ms var(--ease-in),
+    transform 300ms var(--ease-in),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+.menu[open] {
+  opacity: 1;
+  transform: none;
+  transition-timing-function: var(--ease-in-out), var(--ease-in-out), var(--ease-out), var(--ease-out);
+}
+
+@starting-style {
+  .menu[open] {
+    opacity: 0;
+    transform: translateY(-1.5rem);
+  }
+}
+
+.menu::backdrop {
+  background: transparent;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+}
+
+.label,
+.close {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.close {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.lines {
+  display: grid;
+  gap: clamp(0.25rem, 1vh, 0.75rem);
+  margin: clamp(1.5rem, 6vh, 4rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Outlined like an inactive line on the page; the pointed line fills. */
+.line {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: clamp(2.5rem, 1.25rem + 6vw, 6.5rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--menu-ink, var(--ink));
+  transition: color var(--dur-component) var(--ease-out);
+}
+
+.line[data-pointed] {
+  color: var(--menu-ink, var(--ink));
+}
+
+.line:focus-visible,
+.close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .line {
+    transition: none;
+  }
+}

@@ -34,7 +34,7 @@ test.describe('Identity and SEO', () => {
     await page.goto('/');
 
     await expect(page).toHaveTitle(`${site.name}, full-stack software engineer`);
-    await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: site.name })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: site.name })).toBeVisible();
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /full-stack software engineer/);
     await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', site.name);
 

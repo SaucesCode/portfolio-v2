@@ -152,16 +152,16 @@ test.describe('Project index', () => {
     expect(slab!.y).toBeLessThan(120);
   });
 
-  test('the pills take the active line palette, below the index too', async ({ page }) => {
+  test('the navigation takes the active line ink, below the index too', async ({ page }) => {
     await page.goto('/');
     const start = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Start a project' });
-    await expect(start).toHaveCSS('background-color', rgb(byslug('rowszeins-delight').index.ink));
+    await expect(start).toHaveCSS('color', rgb(byslug('rowszeins-delight').index.ink));
     await page.locator('[data-line="service:wordpress"] [data-line-name]').evaluate((el) => {
       const r = el.getBoundingClientRect();
       scrollBy({ top: r.top + r.height / 2 - innerHeight * (matchMedia('(max-width: 819.98px)').matches ? 0.62 : 0.5), behavior: 'instant' });
     });
-    await expect(start).toHaveCSS('background-color', rgb(byslug('kinetix-athletics').index.ink));
+    await expect(start).toHaveCSS('color', rgb(byslug('kinetix-athletics').index.ink));
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await expect(start).toHaveCSS('background-color', rgb(byslug('rowszeins-delight').index.ink));
+    await expect(start).toHaveCSS('color', rgb(byslug('rowszeins-delight').index.ink));
   });
 });

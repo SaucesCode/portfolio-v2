@@ -230,12 +230,12 @@
   animation-timing-function: var(--ease-in-out);
 }
 
-::view-transition-group(site-pills),
-::view-transition-new(site-pills) {
+::view-transition-group(site-nav),
+::view-transition-new(site-nav) {
   animation: none;
 }
 
-::view-transition-old(site-pills) {
+::view-transition-old(site-nav) {
   display: none;
 }
 

@@ -1,12 +1,12 @@
-import { SitePills } from '@/components/pills/SitePills';
+import { SiteNav } from '@/components/nav/SiteNav';
 import { SkipLink } from '@/components/SkipLink';
 
-/** Case studies share the site pills; each page closes with its own contact footer. */
+/** Case studies share the site navigation; each page closes with its own contact footer. */
 export default function WorkLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <SkipLink />
-      <SitePills onHome={false} />
+      <SiteNav onHome={false} />
       {children}
     </>
   );

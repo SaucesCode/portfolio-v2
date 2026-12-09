@@ -2,7 +2,7 @@
 
 import { MessageSquareText, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { inquiryHref } from '@/data/site';
 import type { AskAction } from '@/lib/ask/gemini';
 import { actionLabel, runAction } from './actions';
@@ -37,8 +37,11 @@ function problemText(problem: Problem): string {
   }
 }
 
-/** "Ask about my work": a button and a dialog that answers from the site and acts on the page. */
-export function AskPanel({ triggerClassName }: { triggerClassName?: string }) {
+/**
+ * "Ask about my work": a button and a dialog that answers from the site and acts on the page.
+ * `triggerContent` replaces the button's icon and label where the button is drawn differently.
+ */
+export function AskPanel({ triggerClassName, triggerContent }: { triggerClassName?: string; triggerContent?: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -125,8 +128,12 @@ export function AskPanel({ triggerClassName }: { triggerClassName?: string }) {
   return (
     <>
       <button ref={triggerRef} type="button" className={triggerClassName ?? styles.trigger} aria-label="Ask about my work" aria-keyshortcuts="/ Control+K" onClick={open}>
-        <MessageSquareText aria-hidden size={18} />
-        <span className={styles.triggerText}>Ask</span>
+        {triggerContent ?? (
+          <>
+            <MessageSquareText aria-hidden size={18} />
+            <span className={styles.triggerText}>Ask</span>
+          </>
+        )}
       </button>
 
       <dialog

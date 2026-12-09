@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { ButtonLink } from '@/components/ButtonLink';
-import { SitePills } from '@/components/pills/SitePills';
+import { SiteNav } from '@/components/nav/SiteNav';
 import { SkipLink } from '@/components/SkipLink';
 import { caseStudies } from '@/data/projects';
 
@@ -15,7 +15,7 @@ export default function NotFound() {
   return (
     <>
       <SkipLink />
-      <SitePills onHome={false} />
+      <SiteNav onHome={false} />
       <main id="main-content" className="mx-auto grid max-w-[90rem] gap-14 px-4 pt-16 pb-28 sm:px-6 sm:pt-24 lg:grid-cols-12 lg:gap-6 lg:px-10">
         <div className="lg:col-span-6">
           <p className="font-wide text-[clamp(4.5rem,3rem+6vw,9rem)] leading-none font-medium tracking-[-0.05em] text-graphite" aria-hidden>

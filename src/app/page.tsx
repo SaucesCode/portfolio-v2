@@ -5,7 +5,7 @@ import { LegacyHash } from '@/components/home/LegacyHash';
 import { ProcessSection } from '@/components/home/ProcessSection';
 import { ServicesSection } from '@/components/home/ServicesSection';
 import { ProjectIndex } from '@/components/index/ProjectIndex';
-import { SitePills } from '@/components/pills/SitePills';
+import { SiteNav } from '@/components/nav/SiteNav';
 import { SkipLink } from '@/components/SkipLink';
 import { categoryLabels, projects } from '@/data/projects';
 import { site } from '@/data/site';
@@ -69,8 +69,7 @@ export default async function HomePage() {
   return (
     <>
       <SkipLink />
-      <SitePills onHome />
-      <ActiveLineProvider faces={{ github }}>
+      <ActiveLineProvider faces={{ github }} nav={<SiteNav onHome />}>
         <ProjectIndex />
         <ServicesSection />
         <ProcessSection />
