@@ -10,8 +10,8 @@ const SETTLE_MS = 150;
 const iconLink = () => document.querySelector<HTMLLinkElement>('link[rel="icon"]');
 
 /**
- * Redraws the tab icon, the J, in the active line's colours. Leaving the homepage puts the static
- * icon back. Browsers that do not update a tab icon live keep showing the static one.
+ * Redraws the tab icon's cap, the slice above the J, in the active line's colour; the J itself stays in
+ * the site's ink for the tab's theme. Leaving the homepage puts the static icon back. Browsers that do not update a tab icon live keep showing the static one.
  */
 export function useLiveFavicon(palette: Palette): void {
   useEffect(() => {
@@ -24,8 +24,8 @@ export function useLiveFavicon(palette: Palette): void {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      iconLink()?.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(iconSvg(palette.bg, palette.ink))}`);
+      iconLink()?.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(iconSvg(palette.bg))}`);
     }, SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [palette.bg, palette.ink]);
+  }, [palette.bg]);
 }

@@ -1,25 +1,22 @@
-// Renders the J mark at the sizes browsers and phones use, in the site's ink and three project
-// palettes, plus one sheet that shows them side by side with the 16 px icon in a mock browser tab.
-// With --write-app-icons it instead writes the site's own icons, in the site's ink, into src/app.
+// Renders the sliced J at the sizes browsers and phones use, on light and dark tabs, with its cap in
+// the site's blue and in three project colours, as one sheet. With --write-app-icons it instead
+// writes the site's own icons into src/app.
 // Usage: node scripts/icon-previews.mjs <output-dir>
 //        node scripts/icon-previews.mjs --write-app-icons
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { iconSvg } from '../src/lib/icon.ts';
+import { contrastRatio } from '../src/lib/contrast.ts';
+import { appleIconSvg, iconSvg, markSvg } from '../src/lib/icon.ts';
 
-const siteInk = { bg: '#141619', ink: '#e3e4df' };
+const toPng = (svg, size) => sharp(Buffer.from(svg), { density: (72 * size) / 32 }).resize(size, size).png().toBuffer();
 
 if (process.argv[2] === '--write-app-icons') {
   const app = fileURLToPath(new URL('../src/app/', import.meta.url));
-  writeFileSync(join(app, 'icon.svg'), `${iconSvg(siteInk.bg, siteInk.ink)}\n`);
-  // iOS rounds the corners itself and shows transparency as black, so the touch icon is full-bleed.
-  await sharp(Buffer.from(iconSvg(siteInk.bg, siteInk.ink)), { density: (72 * 180) / 32 })
-    .resize(180, 180)
-    .flatten({ background: siteInk.bg })
-    .png()
-    .toFile(join(app, 'apple-icon.png'));
+  writeFileSync(join(app, 'icon.svg'), `${iconSvg()}\n`);
+  // iOS shows transparency as black and rounds the corners itself, so the touch icon has its ground.
+  await sharp(await toPng(appleIconSvg(), 180)).flatten({ background: '#141619' }).toFile(join(app, 'apple-icon.png'));
   console.log('wrote src/app/icon.svg and src/app/apple-icon.png');
   process.exit(0);
 }
@@ -28,60 +25,43 @@ const out = process.argv[2];
 if (!out) throw new Error('Usage: node scripts/icon-previews.mjs <output-dir> | --write-app-icons');
 mkdirSync(out, { recursive: true });
 
-const palettes = [
-  { name: 'site-ink', ...siteInk },
-  { name: 'rowszein', bg: '#f3d9de', ink: '#3a1420' },
-  { name: 'kinetix', bg: '#e4f06a', ink: '#141414' },
-  { name: 'nexus', bg: '#1c1e2e', ink: '#e6e7ff' },
+const tabs = [
+  { name: 'light', strip: '#f1f3f4', text: '#202124', ink: '#141619', outline: '#141619' },
+  { name: 'dark', strip: '#35363a', text: '#e8eaed', ink: '#e3e4df', outline: '#e3e4df' },
 ];
-const sizes = [16, 32, 180, 512];
-
-const render = (palette, size) =>
-  sharp(Buffer.from(iconSvg(palette.bg, palette.ink)), { density: (72 * size) / 32 })
-    .resize(size, size)
-    .png()
-    .toBuffer();
-
-const rowHeight = 300;
-const columns = [40, 120, 300, 380, 600];
-const width = 900;
-const tabsHeight = 140;
+const caps = [
+  { name: 'site', light: '#2633e8', dark: '#8e97ff', outline: false },
+  { name: 'rowszein', light: '#f3d9de', dark: '#f3d9de', outline: true },
+  { name: 'kinetix', light: '#e4f06a', dark: '#e4f06a', outline: true },
+  { name: 'nexus', light: '#1c1e2e', dark: '#1c1e2e', outline: true },
+];
+const sizes = [16, 32, 64, 180];
+const rowHeight = 220;
+const width = 1100;
 const layers = [];
+let shapes = '';
 
-for (const [i, palette] of palettes.entries()) {
-  const top = tabsHeight + i * rowHeight;
-  const icons = Object.fromEntries(await Promise.all(sizes.map(async (size) => [size, await render(palette, size)])));
-  for (const size of sizes) await sharp(icons[size]).toFile(join(out, `${palette.name}-${size}.png`));
-  const magnified = await sharp(icons[16]).resize(128, 128, { kernel: 'nearest' }).png().toBuffer();
-  const large = await sharp(icons[512]).resize(256, 256).png().toBuffer();
-  layers.push(
-    { input: icons[16], left: columns[0], top: top + 120 },
-    { input: magnified, left: columns[1] - 30, top: top + 64 },
-    { input: icons[32], left: columns[2] - 60, top: top + 112 },
-    { input: await sharp(icons[180]).png().toBuffer(), left: columns[3] - 90, top: top + 38 },
-    { input: large, left: columns[4] - 20, top: top + 0 },
-  );
+for (const [t, tab] of tabs.entries()) {
+  for (const [c, cap] of caps.entries()) {
+    const top = 20 + (t * caps.length + c) * rowHeight;
+    // The same rule as the live icon: a line colour is outlined only where it fades into the tab.
+    const fades = cap.outline && contrastRatio(cap[tab.name], tab.strip) < 3;
+    const svg = markSvg({ ink: tab.ink, cap: cap[tab.name], outline: fades ? tab.outline : undefined });
+    shapes += `<rect x="0" y="${top - 20}" width="${width}" height="${rowHeight}" fill="${tab.strip}"/>`;
+    shapes += `<text x="40" y="${top + 10}" font-family="Consolas, monospace" font-size="13" fill="${tab.text}">${tab.name} tab · cap ${cap.name} · 16 · 16 at 8x · 32 · 64 · 180</text>`;
+    shapes += `<text x="66" y="${top + 52}" font-family="Segoe UI, sans-serif" font-size="13" fill="${tab.text}">James Patrick De Mesa, full-stack…</text>`;
+    const icons = Object.fromEntries(await Promise.all(sizes.map(async (size) => [size, await toPng(svg, size)])));
+    layers.push(
+      { input: icons[16], left: 40, top: top + 39 },
+      { input: await sharp(icons[16]).resize(128, 128, { kernel: 'nearest' }).png().toBuffer(), left: 340, top: top + 30 },
+      { input: icons[32], left: 520, top: top + 60 },
+      { input: icons[64], left: 600, top: top + 44 },
+      { input: icons[180], left: 720, top: top + 20 },
+    );
+  }
 }
 
-// Two tab strips, light and dark, each with the 16 px icon at its real size beside the page title.
-const tab = async (left, top, palette, strip, text) => {
-  layers.push({ input: await render(palette, 16), left: left + 14, top: top + 14 });
-  return `<rect x="${left}" y="${top}" width="300" height="44" rx="8" fill="${strip}"/><text x="${left + 40}" y="${top + 27}" font-family="Segoe UI, sans-serif" font-size="13" fill="${text}">James Patrick De Mesa, full-stack…</text>`;
-};
-const tabs = [
-  await tab(40, 30, palettes[0], '#f1f3f4', '#202124'),
-  await tab(360, 30, palettes[1], '#f1f3f4', '#202124'),
-  await tab(40, 82, palettes[2], '#35363a', '#e8eaed'),
-  await tab(360, 82, palettes[3], '#35363a', '#e8eaed'),
-].join('');
-
-const labels = palettes
-  .map((p, i) => `<text x="40" y="${tabsHeight + i * rowHeight + 24}" font-family="Consolas, monospace" font-size="13" fill="#444">${p.name} · 16 · 16 at 8x · 32 · 180 · 512</text>`)
-  .join('');
-const height = tabsHeight + palettes.length * rowHeight;
-const backdrop = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#fafaf7"/>${tabs}${labels}</svg>`,
-);
-
+const backdrop = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${tabs.length * caps.length * rowHeight}">${shapes}</svg>`);
 await sharp(backdrop).composite(layers).png().toFile(join(out, 'sheet.png'));
+await sharp(await toPng(appleIconSvg(), 180)).toFile(join(out, 'apple-icon.png'));
 console.log(`wrote ${join(out, 'sheet.png')}`);

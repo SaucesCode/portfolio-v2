@@ -4,20 +4,41 @@ import { projects } from '../src/data/projects';
 import { services } from '../src/data/services';
 import { blend, contrastRatio, luminance } from '../src/lib/contrast';
 import { parseContributions } from '../src/lib/github/contributions';
-import { iconSvg, J_PATH } from '../src/lib/icon';
+import { appleIconSvg, iconSvg, J_BODY, J_CAP } from '../src/lib/icon';
 import { closingPalette, indexLine, lineByKey, menuPalette, pageLines, processPalettes, REST_OPACITY } from '../src/lib/scroll-index/lines';
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 test.describe('Scroll index logic', () => {
-  test('icon svg is a square with the J cut out', () => {
-    const svg = iconSvg('#f3d9de', '#3a1420');
+  test('the tab icon is the sliced J on no ground, drawn for light and dark tabs', () => {
+    const svg = iconSvg();
     expect(svg.startsWith('<svg')).toBe(true);
     expect(svg.endsWith('</svg>')).toBe(true);
     expect(svg).toContain('viewBox="0 0 32 32"');
-    expect(svg).toContain('#f3d9de');
-    expect(svg).toContain('#3a1420');
-    expect(svg).toContain(J_PATH);
+    expect(svg).toContain(J_CAP);
+    expect(svg).toContain(J_BODY);
+    expect(svg).not.toContain('<rect');
+    expect(svg).toContain('@media (prefers-color-scheme:dark)');
+    expect(svg).toContain('#141619');
+    expect(svg).toContain('#e3e4df');
+  });
+
+  test('live, the cap takes the line colour, outlined only where it would fade into the tab', () => {
+    const pale = iconSvg('#f3d9de');
+    expect(pale).toContain('fill:#f3d9de');
+    expect(pale, 'pale cap on a light tab').toContain('stroke:#141619');
+    expect(pale, 'pale cap on a dark tab stands out alone').not.toContain('stroke:#e3e4df');
+    const deep = iconSvg('#1c1e2e');
+    expect(deep).not.toContain('stroke:#141619');
+    expect(deep, 'deep cap on a dark tab').toContain('stroke:#e3e4df');
+    expect(deep, 'the outline is kept inside the cap').toContain('clip-path');
+  });
+
+  test('the touch icon sits on the site dark with room around the J', () => {
+    const svg = appleIconSvg();
+    expect(svg).toContain('<rect width="32" height="32" fill="#141619"/>');
+    expect(svg).toContain(J_BODY);
+    expect(svg).toMatch(/scale\(0\.\d+\)/);
   });
 
   test('every line palette passes 4.5:1, and 4.5:1 for details at rest', () => {

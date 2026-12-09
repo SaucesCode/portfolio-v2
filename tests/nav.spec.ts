@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { projects } from '../src/data/projects';
 import { site } from '../src/data/site';
-import { J_PATH } from '../src/lib/icon';
+import { J_BODY } from '../src/lib/icon';
 import { closingPalette, processPalettes } from '../src/lib/scroll-index/lines';
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
@@ -166,7 +166,8 @@ test.describe('The icon', () => {
 
   test('the static icons are the J', async ({ request }) => {
     const svg = await (await request.get('/icon.svg')).text();
-    expect(svg).toContain(J_PATH);
+    expect(svg).toContain(J_BODY);
+    expect(svg, 'no background square').not.toContain('<rect');
     const png = await (await request.get('/apple-icon.png')).body();
     expect([png.readUInt32BE(16), png.readUInt32BE(20)], 'width and height from the PNG header').toEqual([180, 180]);
   });
