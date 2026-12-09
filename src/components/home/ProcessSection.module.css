@@ -1,0 +1,11 @@
+/*
+ * The questions after the steps: quieter than the lines, in the last step's colours, always open.
+ * The rule takes the page's ink, so it holds on every stop of the process.
+ */
+.faq {
+  display: grid;
+  gap: 2rem;
+  margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+  padding-top: 2rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}

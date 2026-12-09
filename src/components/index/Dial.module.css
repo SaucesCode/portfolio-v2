@@ -1,0 +1,109 @@
+.dial {
+  position: relative;
+  width: 340px;
+  height: 150px;
+  user-select: none;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.face:active {
+  cursor: grabbing;
+}
+
+.face svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.needle {
+  transform-origin: 170px 140px;
+}
+
+/* Stops sit on the arc: SYSTEMS at the left, ALL at the top, WEBSITES at the right. */
+.stop {
+  position: absolute;
+  display: inline-flex;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+
+.stop[data-stop='software'] {
+  top: 3.25rem;
+  left: -1.75rem;
+}
+
+.stop[data-stop='all'] {
+  top: -1.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.stop[data-stop='web'] {
+  top: 3.25rem;
+  right: -1.75rem;
+}
+
+.stop:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* The chosen stop is filled in ink, so every label keeps full contrast. */
+.stop[aria-checked='true'] {
+  background: var(--index-ink);
+  color: var(--index-bg);
+}
+
+.stop:focus-visible {
+  outline: 2px solid var(--index-ink);
+  outline-offset: 2px;
+}
+
+.stop sup {
+  margin-left: 0.15em;
+  font-size: 0.625rem;
+}
+
+@media (max-width: 51.24rem) {
+  /* The side labels reach 1.75rem past the drawing, so the drawing leaves room for them on narrow phones. */
+  .dial {
+    width: min(280px, calc(100vw - 2rem - 3.5rem));
+    height: auto;
+    aspect-ratio: 340 / 150;
+  }
+
+  .stop[data-stop='software'] {
+    top: 2.5rem;
+  }
+
+  .stop[data-stop='web'] {
+    top: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop {
+    transition: none;
+  }
+}

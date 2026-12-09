@@ -22,7 +22,7 @@ export interface RowszeinDemo {
 
 const START = { state: initialState(), recent: [] as RecentSale[], event: null as DemoEvent | null, next: 1 };
 
-/** The live demo's state lives above the hero windows, so switching windows never resets it. */
+/** The live demo's state lives above its window and the phone's full-screen view, so both share it. */
 export function useRowszeinDemo(): RowszeinDemo {
   const [demo, setDemo] = useState(START);
 

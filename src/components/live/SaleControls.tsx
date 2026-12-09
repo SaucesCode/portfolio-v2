@@ -6,9 +6,9 @@ import { formatPeso, recordSale } from '@/lib/rowszein-demo';
 import type { RowszeinDemo } from './useRowszeinDemo';
 import styles from './LiveControls.module.css';
 
-/** Full-size controls under the hero window: record one piece at a time, or start over. */
+/** Full-size controls under the demo window: record one piece at a time, or start over. */
 export function SaleControls({ demo, announce }: { demo: RowszeinDemo; announce: (message: string) => void }) {
-  // The hero and the phone's full-screen view can both show these controls; ids must stay unique.
+  // The demo and the phone's full-screen view can both show these controls; ids must stay unique.
   const uid = useId();
   return (
     <div role="group" aria-label="Try Rowszein’s Delight" className={styles.controls}>

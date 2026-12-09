@@ -14,7 +14,7 @@ Rules:
 - Keep answers to at most three short sentences, in plain words, with no marketing language.
 - Answer in the language of the visitor's latest question: English questions get English answers. Use Tagalog or Taglish only when the visitor writes in Tagalog or Taglish. Quote terms exactly as written.
 - Reply as JSON: "answer" is your text, and "actions" (at most two) point at the page. Each action has a "type":
-  - show_section with "target" one of: ${sectionIds.join(', ')} (process explains timelines, working across time zones, after launch and payment)
+  - show_section with "target" one of: ${sectionIds.join(', ')} (process shows the five steps with when payments fall, and answers how long a project takes, working across time zones and after launch)
   - focus_demo with "target" software (the Rowszein’s Delight demo) or web (the Thread & Form demo)
   - open_project with "target" one of: ${projectSlugs.join(', ')}
   - draft_inquiry with a one-line "summary" of what the visitor needs, when they want to start a project or reach James

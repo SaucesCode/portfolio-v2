@@ -17,7 +17,7 @@
 
   --shadow-hang: 0 1px 2px rgb(20 22 25 / 0.08), 0 22px 48px -24px rgb(20 22 25 / 0.42);
 
-  /* One radius for every screenshot frame, so the hero, featured work and gallery read as a set. */
+  /* One radius for every screenshot frame, so the hero, the work page and the case studies read as a set. */
   --radius-frame: 10px;
 
   --dur-micro: 160ms;
@@ -26,6 +26,23 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* The other theme's palette, worn by a sheet in the inverse tone (the closing contact sheet). */
+  --inverse-wall: #1c1e21;
+  --inverse-chalk: #25282c;
+  --inverse-ink: #ecece7;
+  --inverse-graphite: #a5a9ae;
+  --inverse-rule: #3a3d42;
+  --inverse-signal: #8e97ff;
+  --inverse-signal-ink: #0e1033;
+  --inverse-signal-hover: #aab1ff;
+  --inverse-scheme: dark;
+
+  /* The drawing set: every section is a numbered sheet with a title strip and a faint grid. */
+  --sheet-strip: 2.75rem;
+  --sheet-grid-size: 1.5rem;
+  --radius-sheet: 4px;
+  --shadow-sheet: 0 1px 2px rgb(20 22 25 / 0.06), 0 18px 40px -28px rgb(20 22 25 / 0.32);
 
   color-scheme: light;
 }
@@ -41,8 +58,45 @@
     --signal-ink: #0e1033;
     --signal-hover: #aab1ff;
     --shadow-hang: 0 1px 2px rgb(0 0 0 / 0.3), 0 26px 56px -24px rgb(0 0 0 / 0.75);
+
+    --inverse-wall: #e3e4df;
+    --inverse-chalk: #f4f4f0;
+    --inverse-ink: #141619;
+    --inverse-graphite: #4f5358;
+    --inverse-rule: #c3c5bf;
+    --inverse-signal: #2633e8;
+    --inverse-signal-ink: #ffffff;
+    --inverse-signal-hover: #1a26c4;
+    --inverse-scheme: light;
+
+    --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.28), 0 22px 48px -28px rgb(0 0 0 / 0.8);
     color-scheme: dark;
   }
+}
+
+/*
+ * Light sheets on a slightly darker ground in light mode, dark sheets in dark mode. The sheet colours
+ * derive from the palette, so a sheet in the inverse tone recomputes them from its swapped palette.
+ */
+:root,
+[data-sheet-tone='inverse'] {
+  --sheet-ground: var(--wall);
+  --sheet-surface: var(--chalk);
+  --sheet-edge: color-mix(in srgb, var(--ink) 14%, transparent);
+  --sheet-grid: color-mix(in srgb, var(--ink) 5%, transparent);
+  --sheet-mark: var(--signal);
+}
+
+[data-sheet-tone='inverse'] {
+  --wall: var(--inverse-wall);
+  --chalk: var(--inverse-chalk);
+  --ink: var(--inverse-ink);
+  --graphite: var(--inverse-graphite);
+  --rule: var(--inverse-rule);
+  --signal: var(--inverse-signal);
+  --signal-ink: var(--inverse-signal-ink);
+  --signal-hover: var(--inverse-signal-hover);
+  color-scheme: var(--inverse-scheme);
 }
 
 @media (min-width: 1024px) {
@@ -61,6 +115,7 @@
   --color-signal-ink: var(--signal-ink);
   --color-signal-hover: var(--signal-hover);
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
   --shadow-hang: var(--shadow-hang);
   --ease-out: var(--ease-out);
   --ease-in: var(--ease-in);
@@ -128,7 +183,7 @@
 /*
  * Scroll reveals. Each kind of thing arrives in its own way, driven by its position in the
  * viewport (a CSS scroll timeline), so the motion follows the visitor's own scrolling and never
- * runs on a timer. Transform only, apart from the wall labels which also fade. Browsers without
+ * runs on a timer. Transform only. Browsers without
  * scroll timelines, and visitors who prefer reduced motion, see everything in place.
  */
 @supports (animation-timeline: view()) {
@@ -138,33 +193,6 @@
       animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% cover 30%;
-    }
-
-    /* Featured frames are set down: they rise and grow to full size. */
-    [data-reveal='frame'] {
-      animation-name: reveal-frame;
-      transform-origin: 50% 100%;
-    }
-
-    /* Their wall labels slide in from the margin they hang on. */
-    [data-reveal='label-left'] {
-      animation-name: reveal-label-left;
-    }
-
-    [data-reveal='label-right'] {
-      animation-name: reveal-label-right;
-    }
-
-    /* Gallery pieces are hung: each swings level from a slight tilt, alternating sides. */
-    [data-reveal='hang-left'] {
-      animation-name: reveal-hang-left;
-      transform-origin: 0 0;
-    }
-
-    [data-reveal='hang-right'] {
-      animation-name: reveal-hang-right;
-      transform-origin: 100% 0;
-      animation-range: entry 0% cover 36%;
     }
 
     /* The closing headline comes together from both sides, the hero's opening gesture in reverse. */
@@ -177,38 +205,6 @@
       animation-name: reveal-from-right;
       animation-range: entry 0% cover 24%;
     }
-  }
-}
-
-@keyframes reveal-frame {
-  from {
-    transform: translateY(72px) scale(0.9);
-  }
-}
-
-@keyframes reveal-label-left {
-  from {
-    opacity: 0.15;
-    transform: translateX(-48px);
-  }
-}
-
-@keyframes reveal-label-right {
-  from {
-    opacity: 0.15;
-    transform: translateX(48px);
-  }
-}
-
-@keyframes reveal-hang-left {
-  from {
-    transform: translateY(56px) rotate(-2.2deg) scale(0.95);
-  }
-}
-
-@keyframes reveal-hang-right {
-  from {
-    transform: translateY(88px) rotate(2.2deg) scale(0.95);
   }
 }
 
@@ -227,19 +223,19 @@
 /*
  * Page changes. A project's frame on the homepage and the hero of its case study are the same
  * object, so following the link moves it into place (see Morph.tsx). The rest of the page
- * crossfades quickly underneath, and the header stays put as the fixed point of reference.
+ * crossfades quickly underneath, and the site bar stays put as the fixed point of reference.
  */
 ::view-transition-group(.morph) {
   animation-duration: var(--dur-page);
   animation-timing-function: var(--ease-in-out);
 }
 
-::view-transition-group(site-header),
-::view-transition-new(site-header) {
+::view-transition-group(site-nav),
+::view-transition-new(site-nav) {
   animation: none;
 }
 
-::view-transition-old(site-header) {
+::view-transition-old(site-nav) {
   display: none;
 }
 

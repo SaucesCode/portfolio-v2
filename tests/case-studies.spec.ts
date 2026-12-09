@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { caseStudies, getCaseStudy, isHeroProject } from '../src/data/projects';
+import { caseStudies, featuredSoftware, featuredWebsite, getCaseStudy } from '../src/data/projects';
 import { traceSteps } from '../src/data/rowszein-trace';
 import { site } from '../src/data/site';
 import { terms } from '../src/data/terms';
@@ -10,6 +10,16 @@ const cases = [
   { slug: 'quickaid', cta: 'Have data that belongs on a map?', type: 'SoftwareApplication' },
   { slug: 'this-site', cta: 'Want an assistant like this on your site?', type: 'WebSite' },
 ].map((entry) => ({ ...entry, project: getCaseStudy(entry.slug) }));
+
+const viewerSlider = (page: Page) =>
+  page.getByRole('slider', { name: `Scroll position in the ${featuredWebsite.title} page` });
+
+const waitForFullPage = (slider: ReturnType<typeof viewerSlider>) =>
+  expect(slider).toHaveAttribute('aria-disabled', 'false', { timeout: 20_000 });
+
+const tourOf = (page: Page) => page.getByRole('region', { name: `Guided tour of ${featuredSoftware.title}` });
+
+const steps = featuredSoftware.walkthrough!;
 
 const jsonLdGraphs = (page: Page) =>
   page
@@ -62,6 +72,10 @@ test.describe('Case studies: content and SEO', () => {
       for (const expected of ['Article', type, 'SoftwareSourceCode', 'BreadcrumbList', 'Person']) expect(types).toContain(expected);
       const work = graph.find((node: { '@type'?: string }) => node['@type'] === type);
       expect(work.name).toBe(project.title);
+      const crumbs = graph.find((node: { '@type'?: string }) => node['@type'] === 'BreadcrumbList');
+      expect(crumbs.itemListElement.map((item: { name: string }) => item.name)).toEqual(['Work', project.title]);
+      expect(crumbs.itemListElement[0].item).toMatch(/\/work$/);
+      expect(crumbs.itemListElement[1].item).toMatch(new RegExp(`${project.caseStudy}$`));
       const article = graph.find((node: { '@type'?: string }) => node['@type'] === 'Article');
       expect(article.datePublished).toBe(project.caseStudyDates.published);
       expect(article.dateModified).toBe(project.caseStudyDates.updated);
@@ -95,11 +109,8 @@ test.describe('Case studies: content and SEO', () => {
         'href',
         other.caseStudy,
       );
-      // Featured projects sit in the featured section; the rest live in the gallery.
-      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Work' })).toHaveAttribute(
-        'href',
-        isHeroProject(slug) ? '/#featured' : '/#work',
-      );
+      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/work');
+      await expect(page.getByRole('navigation', { name: 'Next case study' }).getByRole('link', { name: 'See all work' })).toHaveAttribute('href', '/work');
       for (const link of project.links) await expect(page.locator(`main a[href="${link.href}"]`).first()).toBeVisible();
     });
 
@@ -111,10 +122,10 @@ test.describe('Case studies: content and SEO', () => {
     });
   }
 
-  test('the sitemap lists the homepage and exactly the case studies that exist', async ({ request }) => {
+  test('the sitemap lists the homepage, the work page and exactly the case studies that exist', async ({ request }) => {
     const xml = await (await request.get('/sitemap.xml')).text();
     const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
-    expect(paths.sort()).toEqual(['/', ...caseStudies.map((p) => p.caseStudy)].sort());
+    expect(paths.sort()).toEqual(['/', '/work', ...caseStudies.map((p) => p.caseStudy)].sort());
     for (const path of paths) expect((await request.get(path)).status()).toBe(200);
     for (const project of caseStudies) {
       expect(xml).toContain(`${project.caseStudy}</loc>
@@ -150,7 +161,7 @@ test.describe('Case studies: content and SEO', () => {
     for (const project of caseStudies) {
       await expect(page.getByRole('main').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
     }
-    await expect(page.getByRole('banner').getByRole('link', { name: site.name })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: site.name })).toBeVisible();
     // The capsule buttons must be styled here too: the 404 route only receives the layout's stylesheet.
     const radius = await page.getByRole('main').getByRole('link', { name: 'Back to the homepage' }).evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
     expect(radius).toBeGreaterThan(20);
@@ -166,15 +177,14 @@ test.describe('Case studies: content and SEO', () => {
 });
 
 test.describe('Case studies: navigation', () => {
-  test('the homepage links to both case studies, and back and forward work', async ({ page }) => {
+  test('the homepage links to every case study, and back and forward work', async ({ page }) => {
     await page.goto('/');
-    // Featured projects carry the link on their wall label, the others on their gallery card.
     for (const project of caseStudies) {
-      await expect(page.getByRole('link', { name: `Read the case study: ${project.title}` })).toHaveAttribute('href', project.caseStudy);
+      await expect(page.locator('#index').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
     }
 
     const first = caseStudies[0];
-    const link = page.locator(`#${first.slug}`).getByRole('link', { name: /Read the case study/ });
+    const link = page.locator(`#index a[href="${first.caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     const scrollBefore = await page.evaluate(() => scrollY);
     await link.click();
@@ -184,7 +194,7 @@ test.describe('Case studies: navigation', () => {
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator(`#${first.slug}`)).toBeInViewport();
+    await expect(link).toBeInViewport();
     // Restored at once, not scrolled down to from the top of the page.
     await page.waitForTimeout(100);
     expect(Math.abs((await page.evaluate(() => scrollY)) - scrollBefore)).toBeLessThan(40);
@@ -192,20 +202,6 @@ test.describe('Case studies: navigation', () => {
     await page.goForward();
     await expect(page).toHaveURL(new RegExp(`${first.caseStudy}$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(first.title);
-  });
-
-  test('header links on a case study lead back to homepage sections', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'The section links are shown from tablet width up.');
-    await page.goto(caseStudies[0].caseStudy);
-    const nav = page.getByRole('navigation', { name: 'Primary' });
-    await expect(nav.getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/#featured');
-    await expect(nav.getByRole('link', { name: 'Services' })).toHaveAttribute('href', '/#services');
-    await expect(nav.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#contact');
-    await nav.getByRole('link', { name: 'Services' }).click();
-    await expect(page).toHaveURL(/\/#services$/);
-    await expect(page.locator('#services')).toBeInViewport();
-    await page.getByRole('banner').getByRole('link', { name: site.name }).click();
-    await expect(page).toHaveURL(/#top$/);
   });
 
   test('keyboard: skip link reaches the case study content', async ({ page, isMobile }) => {
@@ -224,7 +220,7 @@ test.describe('Case studies: navigation', () => {
   test('following a case study link moves the project frame into place', async ({ page, browserName, isMobile }) => {
     test.skip(browserName !== 'chromium' || isMobile, 'Checked where view transitions are supported, at desktop size.');
     await page.goto('/');
-    const link = page.locator(`#${caseStudies[0].slug}`).getByRole('link', { name: /Read the case study/ });
+    const link = page.locator(`#index a[href="${caseStudies[0].caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     await recordViewTransitions(page);
     await link.click();
@@ -237,7 +233,7 @@ test.describe('Case studies: navigation', () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto('/');
-    const link = page.locator(`#${caseStudies[1].slug}`).getByRole('link', { name: /Read the case study/ });
+    const link = page.locator(`#index a[href="${caseStudies[1].caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
     await recordViewTransitions(page);
     await link.click();
@@ -317,7 +313,8 @@ test.describe('Case studies without JavaScript', () => {
       await expect(page.locator('#contact a[href^="mailto:"]').first()).toBeVisible();
     }
     await page.goto('/work/rowszeins-delight');
-    for (const step of traceSteps) await expect(page.getByText(step.title)).toBeVisible();
+    // The live demo's logic sheet repeats the step titles, hidden from assistive technology; the trace's are headings.
+    for (const step of traceSteps) await expect(page.getByRole('heading', { name: step.title })).toBeVisible();
   });
 });
 
@@ -360,14 +357,14 @@ test.describe('Thread & Form on phones', () => {
   test('phones get the live demo’s own phone captures, desktops the desktop ones', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Widths are set explicitly.');
     const sources = () =>
-      page.locator('main picture img').evaluateAll((imgs) => imgs.slice(0, 3).map((img) => (img as HTMLImageElement).currentSrc));
+      page.locator('main picture:not(#preview picture) img').evaluateAll((imgs) => imgs.slice(0, 3).map((img) => (img as HTMLImageElement).currentSrc));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/work/thread-and-form');
-    await page.locator('main picture img').nth(2).scrollIntoViewIfNeeded();
+    await page.locator('main picture:not(#preview picture) img').nth(2).scrollIntoViewIfNeeded();
     await expect.poll(async () => (await sources()).every((src) => /phone/.test(decodeURIComponent(src)))).toBe(true);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/work/thread-and-form');
-    await page.locator('main picture img').nth(2).scrollIntoViewIfNeeded();
+    await page.locator('main picture:not(#preview picture) img').nth(2).scrollIntoViewIfNeeded();
     await expect.poll(async () => (await sources()).every((src) => /desktop/.test(decodeURIComponent(src)))).toBe(true);
   });
 });
@@ -436,5 +433,190 @@ test.describe('This site case study', () => {
       expect(text, overstated).not.toContain(overstated);
     }
     expect(text).toContain('overloaded, returns no answer or is still silent after 3.5 seconds');
+  });
+});
+
+test.describe('Case studies: interactive pieces', () => {
+  test('the Rowszein case study opens with the guided tour', async ({ page }) => {
+    await page.goto(`${featuredSoftware.caseStudy}#tour`);
+    const tour = tourOf(page);
+    await expect(tour).toBeVisible();
+    await expect(tour.getByText(`01 / ${String(steps.length).padStart(2, '0')}`)).toBeVisible();
+    await tour.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(tour.getByText(`02 / ${String(steps.length).padStart(2, '0')}`)).toBeVisible();
+  });
+
+  test('the Thread & Form case study opens with the full-length preview', async ({ page }) => {
+    await page.goto(`${featuredWebsite.caseStudy}#preview`);
+    await waitForFullPage(viewerSlider(page));
+  });
+
+  test('each case study names its interactive piece before showing it, in reading and focus order', async ({ page }) => {
+    for (const [project, id] of [[featuredSoftware, 'tour'], [featuredWebsite, 'preview']] as const) {
+      await page.goto(`${project.caseStudy}#${id}`);
+      const order = await page.locator(`#${id}`).evaluate((section) => {
+        const title = section.querySelector('h2')!;
+        const work = section.querySelector('[aria-label^="Guided tour of"], [aria-label^="Full-page preview of"]')!;
+        return title.compareDocumentPosition(work) & Node.DOCUMENT_POSITION_FOLLOWING ? 'title first' : 'work first';
+      });
+      expect(order, id).toBe('title first');
+    }
+  });
+
+  test('the live demo comes right after the page header, then the piece', async ({ page }) => {
+    for (const [project, id] of [[featuredSoftware, 'tour'], [featuredWebsite, 'preview']] as const) {
+      await page.goto(project.caseStudy!);
+      const before = await page.locator(`#${id}`).evaluate((section) => {
+        const demo = section.previousElementSibling;
+        return [demo?.id, demo?.previousElementSibling?.tagName];
+      });
+      expect(before, id).toEqual(['try', 'HEADER']);
+    }
+  });
+
+  test('the tour fits on common laptop screens without scrolling to reach its controls', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Laptop and desktop heights.');
+    for (const [width, height] of [[1024, 768], [1280, 720], [1280, 800], [1366, 768], [1440, 900], [1536, 864], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${featuredSoftware.caseStudy}#tour`);
+      await expect(tourOf(page)).toBeVisible();
+      const stageWidth = await page.locator('[aria-label^="Guided tour of"] [tabindex="0"]').evaluate((el) => el.getBoundingClientRect().width);
+      expect(stageWidth, `tour screen width at ${width}x${height}`).toBeGreaterThan(600);
+      const tourOverflow = await page.evaluate(() => {
+        const header = document.querySelector('nav[aria-label="Site"]')!.getBoundingClientRect().height;
+        const tour = document.querySelector('[aria-label^="Guided tour of"]')!;
+        const nav = tour.querySelector('nav')!;
+        return nav.getBoundingClientRect().bottom - tour.getBoundingClientRect().top - (innerHeight - header);
+      });
+      expect(tourOverflow, `tour controls at ${width}x${height}`).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+test.describe('Rowszein’s Delight: the guided tour', () => {
+  test('moves through steps with buttons and the keyboard', async ({ page }) => {
+    await page.goto(`${featuredSoftware.caseStudy}#tour`);
+    const tour = tourOf(page);
+    const caption = tour.getByRole('heading', { level: 4 });
+
+    await expect(caption).toHaveText(steps[0].title);
+    await expect(tour.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    // The step that follows is named beside the counter, not inside the button.
+    await expect(tour.getByText(`Up next: ${steps[1].title}`)).toBeVisible();
+    const next = tour.getByRole('button', { name: 'Next', exact: true });
+    const height = (await next.boundingBox())!.height;
+    expect(height).toBeLessThanOrEqual(48);
+    await next.click();
+    await expect(caption).toHaveText(steps[1].title);
+
+    await tour.locator('[tabindex="0"]').focus();
+    await page.keyboard.press('End');
+    await expect(caption).toHaveText(steps.at(-1)!.title);
+    await expect(tour.getByRole('button', { name: /^Next/ })).toHaveCount(0);
+    await page.keyboard.press('ArrowLeft');
+    await expect(caption).toHaveText(steps.at(-2)!.title);
+    await page.keyboard.press('Home');
+    await expect(caption).toHaveText(steps[0].title);
+
+    await expect(tour.getByText('Demonstration data')).toBeVisible();
+  });
+
+  test('steps are arranged as a sequence around the current one', async ({ page }) => {
+    await page.goto(`${featuredSoftware.caseStudy}#tour`);
+    const tour = tourOf(page);
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await tour.getByRole('button', { name: 'Next' }).click();
+    const positions = await tour.locator('[data-pos]').evaluateAll((els) => els.map((el) => el.getAttribute('data-pos')));
+    const steps = featuredSoftware.walkthrough!.length;
+    expect(positions).toEqual(['before', 'before', 'current', ...Array<string>(steps - 3).fill('after')]);
+  });
+
+  test('shows one step at a time, with progress segments that jump and a note that opens', async ({ page }) => {
+    await page.goto(`${featuredSoftware.caseStudy}#tour`);
+    const tour = tourOf(page);
+    // Only the current step's title is on screen: no list of every step.
+    for (const later of steps.slice(2)) await expect(tour.getByText(later.title, { exact: true })).toHaveCount(0);
+    await expect(tour.getByText(`01 / ${String(steps.length).padStart(2, '0')}`)).toBeVisible();
+    const segment = tour.getByRole('button', { name: `Go to step 4: ${steps[3].title}` });
+    await segment.click();
+    await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[3].title);
+    await expect(segment).toHaveAttribute('aria-current', 'step');
+    await tour.getByText('How it works').click();
+    await expect(tour.getByText(steps[3].detail)).toBeVisible();
+  });
+
+  test('the last step offers to start again', async ({ page }) => {
+    await page.goto(`${featuredSoftware.caseStudy}#tour`);
+    const tour = tourOf(page);
+    await tour.getByRole('button', { name: `Go to step ${steps.length}: ${steps.at(-1)!.title}` }).click();
+    await tour.getByRole('button', { name: 'Start again' }).click();
+    await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[0].title);
+  });
+
+  test('swipes between steps on touch screens', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Swipe is a touch interaction.');
+    await page.goto(`${featuredSoftware.caseStudy}#tour`);
+    const tour = tourOf(page);
+    const stage = tour.locator('[tabindex="0"]');
+    const box = (await stage.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await stage.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: box.x + box.width * 0.8, clientY: y });
+    await stage.dispatchEvent('pointerup', { pointerType: 'touch', clientX: box.x + box.width * 0.2, clientY: y });
+    await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[1].title);
+  });
+});
+
+test.describe('Thread & Form: the full-length preview', () => {
+  test('responds to the keyboard', async ({ page }) => {
+    await page.goto(`${featuredWebsite.caseStudy}#preview`);
+    const slider = viewerSlider(page);
+    await slider.scrollIntoViewIfNeeded();
+    await waitForFullPage(slider);
+
+    await slider.focus();
+    await page.keyboard.press('End');
+    await expect(slider).toHaveAttribute('aria-valuetext', 'Bottom of the page');
+    await page.keyboard.press('Home');
+    await expect(slider).toHaveAttribute('aria-valuetext', 'Top of the page');
+  });
+
+  test('can be dragged with a mouse without selecting text', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Mouse drag is a desktop interaction.');
+    await page.goto(`${featuredWebsite.caseStudy}#preview`);
+    const slider = viewerSlider(page);
+    await slider.scrollIntoViewIfNeeded();
+    await waitForFullPage(slider);
+
+    const rail = (await slider.boundingBox())!;
+    await page.mouse.move(rail.x + rail.width / 2, rail.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(rail.x + rail.width / 2, rail.y + rail.height + 40, { steps: 8 });
+    await page.mouse.up();
+    await expect(slider).toHaveAttribute('aria-valuetext', 'Bottom of the page');
+    expect(await page.evaluate(() => String(window.getSelection()).length)).toBe(0);
+  });
+
+  test('preview size follows the screen and only that capture downloads', async ({ page, isMobile }) => {
+    const requested: string[] = [];
+    page.on('request', (req) => {
+      const url = decodeURIComponent(req.url());
+      if (url.includes(`/work/${featuredWebsite.slug}/`)) requested.push(url);
+    });
+    await page.goto(`${featuredWebsite.caseStudy}#preview`);
+    const slider = viewerSlider(page);
+    await slider.scrollIntoViewIfNeeded();
+    await waitForFullPage(slider);
+
+    const pressed = page
+      .locator('#preview')
+      .getByRole('button', { name: isMobile ? 'Phone' : 'Desktop', exact: true });
+    await expect(pressed).toHaveAttribute('aria-pressed', 'true');
+    expect(requested.some((url) => url.includes(isMobile ? 'desktop-full' : 'phone-full'))).toBe(false);
+  });
+
+  test('auto-scroll is hidden when the visitor prefers reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`${featuredWebsite.caseStudy}#preview`);
+    await expect(page.getByRole('button', { name: 'Auto-scroll' })).toBeHidden();
   });
 });

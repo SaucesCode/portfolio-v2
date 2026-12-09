@@ -6,6 +6,7 @@ import { QuestionTrace } from '@/components/case/QuestionTrace';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Contact } from '@/components/Contact';
 import { ExternalLink } from '@/components/ExternalLink';
+import { Morph, morphName } from '@/components/Morph';
 import { getCaseStudy } from '@/data/projects';
 import { caseStudyJsonLd, caseStudyMetadata, jsonLdScript } from '@/lib/case-study';
 import styles from './this-site.module.css';
@@ -15,7 +16,7 @@ const project = getCaseStudy('this-site');
 const copy = {
   title: 'This site: a portfolio that shows its work, with an AI assistant',
   description:
-    'Case study: a Next.js portfolio with live software demos in the first screen, an AI assistant that answers only from the site, and a project form that works without a mail app.',
+    'Case study: a Next.js portfolio that opens on an index of every project, with software to try in its case studies, an AI assistant that answers only from the site, and a project form that works without a mail app.',
 };
 
 export const metadata = caseStudyMetadata(project, copy);
@@ -31,8 +32,18 @@ const facts = [
 
 const features = [
   {
-    title: 'Try the software in the first screen',
-    body: 'Record a sale in a miniature of the Rowszein’s Delight owner panel, or restyle the Thread & Form storefront. Both run in the browser with sample data. On a phone, the dashboard opens full screen in the app’s own phone layout.',
+    title: 'Browse every project from the first screen',
+    body: 'The homepage is the list of work: every project’s name in large type. Point at a name, or scroll to it on a phone, and the page takes on that project’s colours while a 3D slab turns to show its screen. A dial narrows the list to systems or websites.',
+    image: {
+      src: '/work/this-site/index-panel.jpg',
+      width: 2880,
+      height: 1800,
+      alt: 'The homepage index in Kinetix Athletics’ volt yellow, opened in place: its screen enlarged on the left and, on the right, its type, where it comes from, year, summary and links, with Return and Next buttons.',
+    },
+  },
+  {
+    title: 'Try the software in its case study',
+    body: 'Record a sale in a miniature of the Rowszein’s Delight owner panel, or restyle the Thread & Form storefront, each in its own case study. Both run in the browser with sample data. On a phone, the dashboard opens full screen in the app’s own phone layout.',
     image: {
       src: '/work/this-site/phone-demo.jpg',
       width: 786,
@@ -43,7 +54,7 @@ const features = [
   {
     title: 'Take the guided tour',
     body: 'Eight screens of the real owner panel, one at a time, captured from the app running with demonstration data.',
-    image: { src: '/work/this-site/tour.jpg', width: 2880, height: 1800, alt: 'The guided tour on the homepage: the Rowszein’s Delight dashboard, step 1 of 8, “See the day at a glance”, with Previous and Next buttons.' },
+    image: { src: '/work/this-site/tour.jpg', width: 2880, height: 1800, alt: 'The guided tour in the Rowszein’s Delight case study: the dashboard, step 1 of 8, “See the day at a glance”, with Previous and Next buttons.' },
   },
   {
     title: 'Ask about the work',
@@ -91,7 +102,7 @@ export default function ThisSiteCaseStudy() {
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] text-graphite">
               <li>
-                <Link href="/#work" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline">
+                <Link href="/work" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline">
                   Work
                 </Link>
               </li>
@@ -109,8 +120,8 @@ export default function ThisSiteCaseStudy() {
                 {project.title}
               </h1>
               <p className="mt-6 max-w-[36ch] text-[clamp(1.25rem,1.05rem+0.7vw,1.625rem)] leading-[1.3] font-medium tracking-[-0.01em]">
-                A portfolio that shows its work: software you can use in the first screen, and an assistant that answers
-                only from what is here.
+                A portfolio that shows its work: every project on the first screen, software you can use in the case
+                studies, and an assistant that answers only from what is here.
               </p>
               <div className="mt-8">
                 <AskButton />
@@ -127,18 +138,20 @@ export default function ThisSiteCaseStudy() {
           </div>
 
           <figure className="mt-12 sm:mt-16">
-            <div className={styles.frame}>
-              <Image
-                src="/work/this-site/demo.jpg"
-                width={2880}
-                height={1800}
-                sizes="(min-width: 1440px) 1360px, 94vw"
-                alt="The homepage’s first screen: the headline “Systems your business runs on. Websites it’s found by.”, and beside it a live Rowszein’s Delight dashboard after one Ube Cream sale, with the sale buttons underneath."
-                preload
-              />
-            </div>
+            <Morph name={morphName(project.slug)}>
+              <div className={styles.frame}>
+                <Image
+                  src="/work/this-site/demo.jpg"
+                  width={2880}
+                  height={1800}
+                  sizes="(min-width: 1440px) 1360px, 94vw"
+                  alt="The homepage’s first screen: every project’s name in large capitals with Rowszein’s Delight filled in and the page in its pink, a tilted slab showing its dashboard, and the Systems, All and Websites dial below the list."
+                  preload
+                />
+              </div>
+            </Morph>
             <figcaption className="mt-4 max-w-[70ch] text-[0.9375rem] text-graphite">
-              The first screen on a laptop, after recording one sale in the live demo.
+              The first screen on a laptop: the index of every project, with Rowszein’s Delight active.
             </figcaption>
           </figure>
         </header>
@@ -160,9 +173,10 @@ export default function ThisSiteCaseStudy() {
                 </p>
               </blockquote>
               <p>
-                So the first screen holds working software instead of a screenshot, the assistant answers questions about
-                the work without inventing prices or clients, and getting in touch works on a laptop with no mail app set
-                up. Each is a small system of its own, and each is something a client might want on their own site.
+                So the first screen is the work itself, the case studies hold software you can use, the assistant
+                answers questions about the work without inventing prices or clients, and getting in touch works on a
+                laptop with no mail app set up. Each is a small system of its own, and each is something a client might
+                want on their own site.
               </p>
             </div>
           </div>

@@ -1,0 +1,162 @@
+/*
+ * On the homepage the bar wears the active line's colours (--nav-ink, --nav-bg), elsewhere the
+ * site's. It is clear over the top of the page and takes the background once content scrolls under
+ * it, cross-fading with the page. Only the controls take the pointer; the rest lets clicks through.
+ */
+.bar {
+  --pad: clamp(1rem, 3.2vw, 2.75rem);
+
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem var(--pad);
+  color: var(--nav-ink, var(--ink));
+  pointer-events: none;
+  transition:
+    color 450ms var(--ease-in-out),
+    background-color 450ms var(--ease-in-out);
+  view-transition-name: site-nav;
+}
+
+.floating {
+  position: fixed;
+  inset: 0 0 auto;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+}
+
+.grounded {
+  background: var(--nav-bg, var(--wall));
+}
+
+.wordmark,
+.actions {
+  pointer-events: auto;
+}
+
+/*
+ * The wordmark: the index's wide capitals, small and solid. Its text is one inline run of two
+ * unbreakable parts, so on phones it breaks between the given names and the surname.
+ */
+.wordmark {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: clamp(0.9375rem, 0.875rem + 0.25vw, 1.0625rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.part {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.wordmark:focus-visible,
+.link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Below tablet width the wordmark breaks between the given names and the surname. */
+@media (max-width: 39.99rem) {
+  .wordmark {
+    max-width: 11em;
+  }
+}
+
+/*
+ * The narrowest phones: a touch smaller, and the rules (a hover cue, and these screens are touch)
+ * give up their room so the bar keeps to one band. Focus still draws its outline.
+ */
+@media (max-width: 22.49rem) {
+  .bar {
+    --pad: 0.75rem;
+  }
+
+  .wordmark {
+    font-size: 0.875rem;
+  }
+
+  .rule {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+/* Ask and Start a project: mono capitals with a rule that draws out from a stub. */
+.link {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link:last-child {
+  padding-right: 0;
+}
+
+.rule {
+  width: 1.5rem;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0.35);
+  transform-origin: left center;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+.link:hover .rule,
+.link:focus-visible .rule {
+  transform: scaleX(1);
+}
+
+.link:active .rule {
+  transform: scaleX(0.7);
+}
+
+.long {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .short {
+    display: none;
+  }
+
+  .long {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .rule {
+    transition: none;
+  }
+}

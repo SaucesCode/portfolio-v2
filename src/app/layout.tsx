@@ -1,14 +1,15 @@
 import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
-import { Archivo, Newsreader, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
+import { Archivo, IBM_Plex_Mono, Newsreader, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
 import { InstantHistoryScroll } from '@/components/InstantHistoryScroll';
 import { services } from '@/data/services';
 import { site } from '@/data/site';
 import { getBaseUrl } from '@/lib/seo';
 import './globals.css';
-// Every page's header uses the capsule button, and the 404 route only receives the root layout's
-// stylesheet, so the button styles ship with the layout.
+// The 404 route only receives the root layout's stylesheet, so the styles its page and the bar's
+// dialogs need ship with the layout: the capsule button and the shared side panel.
 import '@/components/ButtonLink.module.css';
+import '@/components/panel/Panel.module.css';
 import '@/components/ask/AskPanel.module.css';
 import { InquiryPanel } from '@/components/inquiry/InquiryPanel';
 
@@ -16,6 +17,14 @@ const archivo = Archivo({
   subsets: ['latin'],
   axes: ['wdth'],
   variable: '--font-archivo',
+  display: 'swap',
+});
+
+// The mono lettering: the index's project details, the bar's controls, section labels and spec tables. One weight keeps it light.
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: '500',
+  variable: '--font-plex-mono',
   display: 'swap',
 });
 
@@ -37,7 +46,7 @@ const newsreader = Newsreader({
   preload: false,
 });
 
-// Thread & Form's display face for the live hero demo, which mounts after first paint. The case study
+// Thread & Form's display face for its live demo, which mounts after first paint. The case study
 // keeps its own preloaded instance; the files are the same, so the browser fetches them once.
 const playfairLive = Playfair_Display({
   subsets: ['latin'],
@@ -148,10 +157,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     // data-scroll-behavior lets Next.js switch smooth scrolling off while it changes pages, so a
     // new page opens at its top instead of scrolling there; in-page links still scroll smoothly.
-    // The hero's inline script marks <html> (data-js, and an early tap) before React loads, so its
-    // attributes legitimately differ from the server HTML; this applies to <html> alone, not its children.
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${archivo.variable} ${jakarta.variable} ${newsreader.variable} ${playfairLive.variable}`}>
+    // The inline script below marks <html> with data-js before React loads (the live demos reserve
+    // their controls' space with it), so its attributes legitimately differ from the server HTML;
+    // this applies to <html> alone, not its children.
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${archivo.variable} ${plexMono.variable} ${jakarta.variable} ${newsreader.variable} ${playfairLive.variable}`}>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.js=''" }} />
         {children}
         <InstantHistoryScroll />
         <InquiryPanel />

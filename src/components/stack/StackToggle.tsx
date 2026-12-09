@@ -3,7 +3,7 @@ import { Layers } from 'lucide-react';
 import styles from '../live/LiveControls.module.css';
 
 /**
- * Opens the hero's app into its layers and puts it back together. The label names the action, so
+ * Opens the live app into its layers and puts it back together. The label names the action, so
  * it is the whole state; aria-pressed beside a changing name would contradict it. The hint tells a
  * visitor who sold with the stack closed that the sale went underneath too.
  */

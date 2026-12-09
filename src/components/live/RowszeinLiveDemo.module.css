@@ -1,0 +1,81 @@
+/*
+ * The open stack's poses for the live demo's layout, scoped to it. The generic open pose lives in
+ * LayerStack.module.css; these place the sheets so they spread over the copy beside the window,
+ * at each width the layout changes.
+ */
+/*
+ * Phones have no room beside the window, so the sheets step straight down the column: they slide
+ * along the screen's vertical within the turned plane, and back in depth by tan(--rx) as much,
+ * which keeps each the same distance from the reader, so every sheet is drawn at the same size.
+ * The turn is shallower and the sheets larger than on a tablet, so their lines still read; the
+ * stack rises over the dimmed copy to make room.
+ */
+@media (max-width: 37.49rem) {
+  .poses :is([data-stack-scene], [data-stack-labels])[data-open='true'] {
+    --rx: 34deg;
+    --rz: -12deg;
+    --scale: 0.93;
+    --fan-x: calc(-1 * sin(var(--rz)));
+    --fan-y: calc(-1 * cos(var(--rz)));
+    --fan: 39cqi;
+    --gap: 26.3cqi;
+    --lift: 6cqi;
+    --shift-x: 3cqi;
+    --shift-y: -139%;
+  }
+}
+
+/*
+ * Wider phones and small tablets have more width than height to spare, so the stack
+ * is drawn smaller.
+ */
+@media (min-width: 30rem) and (max-width: 37.49rem) {
+  .poses :is([data-stack-scene], [data-stack-labels])[data-open='true'] {
+    --scale: 0.72;
+    --shift-y: -108%;
+  }
+}
+
+/* Small tablets keep the tablet pose, drawn a little larger, since the column has width to spare. */
+@media (min-width: 37.5rem) and (max-width: 767.98px) {
+  .poses :is([data-stack-scene], [data-stack-labels])[data-open='true'] {
+    --scale: 0.66;
+    --shift-x: -4cqi;
+    --shift-y: -76%;
+  }
+}
+
+/*
+ * On desktop the copy steps back, so the lower sheets are dealt out to the left across the
+ * copy. They slide along the screen's horizontal within the turned plane, which keeps them at
+ * their depth, by as much as a turned sheet is wide (115cqi, plus what perspective takes back from
+ * the deeper sheets) less what the drop in depth already clears. That allowance stops growing past
+ * a 72px gap: on wider screens it overtook the clearance and the data sheet's ledger ran into the
+ * logic sheet. The design sheet lifts up and a little to the right, and the scene shifts left so it
+ * ends inside the window's edge.
+ */
+@media (min-width: 1024px) {
+  .poses :is([data-stack-scene], [data-stack-labels])[data-open='true'] {
+    --scale: 0.82;
+    --fan-x: cos(var(--rz));
+    --fan-y: calc(-1 * sin(var(--rz)));
+    --gap: clamp(56px, 7vw, 120px);
+    --fan: calc(122cqi - 0.69 * min(var(--gap), 72px));
+    --lift: 10cqi;
+    --shift-x: calc(47cqi - var(--scale) * (60cqi + var(--lift)));
+    --shift-y: -26%;
+  }
+}
+
+/* Taller screens give the window more width than three sheets have room for, so the stack is drawn smaller. */
+@media (min-width: 1024px) and (min-height: 840px) {
+  .poses :is([data-stack-scene], [data-stack-labels])[data-open='true'] {
+    --scale: 0.7;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 940px) {
+  .poses :is([data-stack-scene], [data-stack-labels])[data-open='true'] {
+    --scale: 0.58;
+  }
+}

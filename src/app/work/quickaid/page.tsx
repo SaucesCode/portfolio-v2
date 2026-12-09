@@ -5,6 +5,7 @@ import { GeoTrace } from '@/components/case/GeoTrace';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Contact } from '@/components/Contact';
 import { ExternalLink } from '@/components/ExternalLink';
+import { Morph, morphName } from '@/components/Morph';
 import { getCaseStudy } from '@/data/projects';
 import { caseStudyJsonLd, caseStudyMetadata, jsonLdScript } from '@/lib/case-study';
 import { allBarangays, municipalities, outliers } from '@/lib/quickaid-geo';
@@ -107,7 +108,7 @@ export default function QuickAidCaseStudy() {
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] text-graphite">
               <li>
-                <Link href="/#work" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline">
+                <Link href="/work" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline">
                   Work
                 </Link>
               </li>
@@ -140,16 +141,18 @@ export default function QuickAidCaseStudy() {
 
           <figure className="mt-12 sm:mt-16">
             <div className={styles.formPair}>
-              <div className={styles.formWide}>
-                <Image
-                  src="/work/quickaid/apply-address.jpg"
-                  width={2304}
-                  height={1381}
-                  sizes="(min-width: 1440px) 1200px, (min-width: 768px) 80vw, 92vw"
-                  alt="QuickAid’s public application form, step 2 of 4, in English and Filipino: province Quezon, municipality Sariaya, barangay Bignay 2 and a street address, followed by personal details."
-                  preload
-                />
-              </div>
+              <Morph name={morphName(project.slug)}>
+                <div className={styles.formWide}>
+                  <Image
+                    src="/work/quickaid/apply-address.jpg"
+                    width={2304}
+                    height={1381}
+                    sizes="(min-width: 1440px) 1200px, (min-width: 768px) 80vw, 92vw"
+                    alt="QuickAid’s public application form, step 2 of 4, in English and Filipino: province Quezon, municipality Sariaya, barangay Bignay 2 and a street address, followed by personal details."
+                    preload
+                  />
+                </div>
+              </Morph>
               <div className={styles.formPhone}>
                 <Image
                   src="/work/quickaid/apply-address-phone.jpg"

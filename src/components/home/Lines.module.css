@@ -1,0 +1,128 @@
+/*
+ * A line, below the index: a name in the index's wide capitals and its details. Without JavaScript
+ * every line is filled and its details read at full strength. With it, the line crossing the band is
+ * filled, the others are outlined, and their details step back to --rest-opacity (REST_OPACITY in
+ * src/lib/scroll-index/lines.ts, where every palette is checked at that strength).
+ */
+.list {
+  display: grid;
+  gap: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
+  margin: clamp(2.5rem, 2rem + 2vw, 4rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  --rest-opacity: 0.7;
+}
+
+.name {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.75rem, 1rem + 2.6vw, 3.5rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  color: var(--page-ink);
+  -webkit-text-stroke: 1.5px var(--page-ink);
+  transition: color var(--dur-component) var(--ease-out);
+}
+
+.details {
+  max-width: 60ch;
+  margin-top: 1rem;
+  transition: opacity var(--dur-component) var(--ease-out);
+}
+
+.details > * + * {
+  margin-top: 0.75rem;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mono a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.mono a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+:global(html[data-js]) .line:not([data-active]) .name {
+  color: transparent;
+}
+
+:global(html[data-js]) .line:not([data-active]) .details {
+  opacity: var(--rest-opacity);
+}
+
+/*
+ * Where the browser can tie an animation to scrolling, the fill rises as a line nears the band and
+ * falls as it leaves, instead of switching on arrival. The fill is a layer over the outline, so only
+ * its opacity animates; its text is hidden from assistive technology.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html[data-js]) .name {
+      color: transparent;
+    }
+
+    :global(html[data-js]) .name::after {
+      content: attr(data-text) / '';
+      position: absolute;
+      inset: 0;
+      color: var(--page-ink);
+      -webkit-text-stroke: 0;
+      opacity: 0;
+      pointer-events: none;
+      animation: fill linear both;
+      animation-timeline: view();
+      animation-range: cover 30% cover 70%;
+    }
+  }
+
+  /* On phones the band sits under the slab's card, about 62% down the screen. */
+  @media (prefers-reduced-motion: no-preference) and (max-width: 51.24rem) {
+    :global(html[data-js]) .name::after {
+      animation-range: cover 18% cover 58%;
+    }
+  }
+}
+
+@keyframes fill {
+  0% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name,
+  .details {
+    transition: none;
+  }
+}

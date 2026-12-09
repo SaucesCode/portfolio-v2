@@ -23,7 +23,7 @@ const nav = [
  * A miniature of the Rowszein's Delight owner panel, drawn from live demo state. It is a picture
  * for sighted visitors (aria-hidden); the controls and their announcements carry the information.
  * The phone layout follows the real app on phones: no sidebar, one column, readable sizes.
- * pulseKey marks the sale row a sale travelling through the hero's open stack starts from.
+ * pulseKey marks the sale row a sale travelling through the open stack starts from.
  */
 export function LiveDashboard({
   state,

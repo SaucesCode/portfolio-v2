@@ -13,8 +13,30 @@ test.describe('Site knowledge', () => {
     expect(text).not.toMatch(/₱|US\$|USD/);
   });
 
+  test('no page says the live demos are on the homepage, and none states a price', async ({ page, request }) => {
+    const demoOnHome = /(first screen|hero|homepage)[^.]{0,60}demo|demo[^.]{0,60}(first screen|hero|homepage)/i;
+    const price = /\$\s?\d|₱\s?\d{3,}|USD|price:/;
+    const texts: [string, string][] = [['site knowledge', siteKnowledge('https://www.saucescode.xyz')]];
+    texts.push(['/llms.txt', await (await request.get('/llms.txt')).text()]);
+    for (const url of ['/', '/work/this-site']) {
+      await page.goto(url);
+      const text = await page.evaluate(() =>
+        [
+          document.body.innerText,
+          ...[...document.querySelectorAll('img[alt]')].map((img) => img.getAttribute('alt')),
+          document.querySelector('meta[name="description"]')?.getAttribute('content'),
+        ].join('\n'),
+      );
+      texts.push([url, text]);
+    }
+    for (const [where, text] of texts) {
+      expect(text.match(demoOnHome)?.[0], where).toBeUndefined();
+      expect(text.match(price)?.[0], where).toBeUndefined();
+    }
+  });
+
   test('names the homepage sections and every project', () => {
-    expect([...sectionIds]).toEqual(['featured', 'work', 'services', 'process', 'about', 'contact']);
+    expect([...sectionIds]).toEqual(['work', 'services', 'process', 'about', 'contact']);
     expect(projectSlugs).toEqual(projects.map((p) => p.slug));
   });
 
@@ -221,10 +243,10 @@ test.describe('Ask about my work panel', () => {
   type Page = import('@playwright/test').Page;
   const answerWith = async (page: Page, status: number, json: unknown) =>
     page.route('**/api/ask', (route) => route.fulfill({ status, json }));
-  const trigger = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Ask about my work' });
+  const trigger = (page: Page) => page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' });
   const panel = (page: Page) => page.getByRole('dialog', { name: 'Ask about my work' });
 
-  test('opens from the header or with /, and Escape returns focus', async ({ page, isMobile }) => {
+  test('opens from its pill or with /, and Escape returns focus', async ({ page, isMobile }) => {
     await page.goto('/');
     await trigger(page).click();
     await expect(panel(page)).toBeVisible();
@@ -260,15 +282,44 @@ test.describe('Ask about my work panel', () => {
     await expect(page).toHaveURL(/\/#process$/);
   });
 
-  test('a demo action switches the hero', async ({ page }) => {
-    await answerWith(page, 200, { answer: 'Try it here.', actions: [{ type: 'focus_demo', id: 'web' }] });
+  test('a work action opens the work page', async ({ page }) => {
+    await answerWith(page, 200, { answer: 'Here is the work.', actions: [{ type: 'show_section', id: 'work' }] });
     await page.goto('/');
     await trigger(page).click();
-    await panel(page).getByRole('textbox', { name: 'Your question' }).fill('Show me a website');
+    await panel(page).getByRole('textbox', { name: 'Your question' }).fill('What have you built?');
     await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
-    await panel(page).getByRole('button', { name: 'Try the website demo' }).click();
-    await expect(page.getByRole('radio', { name: /Thread & Form/ })).toHaveAttribute('aria-checked', 'true');
+    await panel(page).getByRole('button', { name: 'Show the work' }).click();
+    await expect(page).toHaveURL(/\/work$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
+
+  test('a project without a case study opens its entry on the work page', async ({ page }) => {
+    const project = projects.find((p) => !p.caseStudy)!;
+    await answerWith(page, 200, { answer: 'Here it is.', actions: [{ type: 'open_project', slug: project.slug }] });
+    await page.goto('/');
+    await trigger(page).click();
+    await panel(page).getByRole('textbox', { name: 'Your question' }).fill(`Tell me about ${project.title}`);
+    await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
+    await panel(page).getByRole('button', { name: `Open ${project.title}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/work#work-${project.slug}$`));
+    await expect(page.locator(`#work-${project.slug}`)).toBeInViewport();
+  });
+
+  for (const [id, label, url] of [
+    ['web', 'Try the website demo', '/work/thread-and-form#try'],
+    ['software', 'Try the software demo', '/work/rowszeins-delight#try'],
+  ] as const) {
+    test(`a ${id} demo action opens that demo in its case study`, async ({ page }) => {
+      await answerWith(page, 200, { answer: 'Try it here.', actions: [{ type: 'focus_demo', id }] });
+      await page.goto('/');
+      await trigger(page).click();
+      await panel(page).getByRole('textbox', { name: 'Your question' }).fill('Show me a demo');
+      await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
+      await panel(page).getByRole('button', { name: label }).click();
+      await expect(page).toHaveURL(new RegExp(`${url}$`));
+      await expect(page.locator('#try')).toBeInViewport();
+    });
+  }
 
   for (const [status, body, text] of [
     [429, { state: 'limited', retryAfterSeconds: 240 }, 'Try again in 4 minutes'],
@@ -314,7 +365,7 @@ test.describe('Assistant in local development', () => {
   test('an unexpected refusal still shows a message and the email link', async ({ page }) => {
     await page.route('**/api/ask', (route) => route.fulfill({ status: 403, json: { state: 'forbidden' } }));
     await page.goto('/');
-    await page.getByRole('banner').getByRole('button', { name: 'Ask about my work' }).click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' }).click();
     const panel = page.getByRole('dialog', { name: 'Ask about my work' });
     await panel.getByRole('textbox', { name: 'Your question' }).fill('Hello');
     await panel.getByRole('button', { name: 'Ask', exact: true }).click();
@@ -339,7 +390,7 @@ test.describe('Assistant review fixes', () => {
     });
     await page.route('**/api/ask', (route) => route.fulfill({ status: 503, json: { state: 'error' } }));
     await page.goto('/');
-    await page.getByRole('banner').getByRole('button', { name: 'Ask about my work' }).click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' }).click();
     const panel = page.getByRole('dialog', { name: 'Ask about my work' });
     await panel.getByRole('textbox', { name: 'Your question' }).fill('Hello');
     await panel.getByRole('button', { name: 'Ask', exact: true }).click();
@@ -351,7 +402,7 @@ test.describe('Assistant review fixes', () => {
   test('typing / or Ctrl+K inside a text field does not open the panel', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Keyboard shortcuts are a desktop interaction.');
     await page.goto('/');
-    await page.getByRole('banner').getByRole('button', { name: 'Ask about my work' }).click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' }).click();
     const panel = page.getByRole('dialog', { name: 'Ask about my work' });
     const input = panel.getByRole('textbox', { name: 'Your question' });
     await input.press('/');

@@ -10,7 +10,7 @@ interface Option {
   swatch?: string;
 }
 
-/** A radio group with roving focus: arrow keys move and choose, as in the hero's own switch. */
+/** A radio group with roving focus: arrow keys move and choose. */
 function RadioRow({ label, options, value, onChange, kind }: {
   label: string;
   options: Option[];
@@ -52,7 +52,7 @@ function RadioRow({ label, options, value, onChange, kind }: {
   );
 }
 
-/** Full-size controls under the hero window: restyle Thread & Form from its own theme tokens. */
+/** Full-size controls under the demo window: restyle Thread & Form from its own theme tokens. */
 export function StyleControls({ preset, type, onPreset, onType, announce }: {
   preset: StylePreset;
   type: TypePair;

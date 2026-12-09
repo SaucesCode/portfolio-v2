@@ -4,8 +4,10 @@ import { Playfair_Display } from 'next/font/google';
 import type { CSSProperties } from 'react';
 import { NextCase } from '@/components/case/NextCase';
 import { ButtonLink } from '@/components/ButtonLink';
+import { FullLengthViewer } from '@/components/FullLengthViewer';
 import { Contact } from '@/components/Contact';
 import { ExternalLink } from '@/components/ExternalLink';
+import { ThreadAndFormLiveDemo } from '@/components/live/ThreadAndFormLiveDemo';
 import { Morph, morphName } from '@/components/Morph';
 import { getCaseStudy, type Shot } from '@/data/projects';
 import {
@@ -32,6 +34,11 @@ const playfair = Playfair_Display({
 const project = getCaseStudy('thread-and-form');
 const captures = project.captures!;
 const full = captures.desktop.full;
+
+const previewSizes = {
+  desktop: '(min-width: 1024px) 60vw, (min-width: 768px) 76vw, 80vw',
+  phone: '(min-width: 768px) 260px, 78vw',
+};
 
 const copy = {
   title: 'Thread & Form: an editorial WordPress block theme',
@@ -136,7 +143,7 @@ export default function ThreadAndFormCaseStudy() {
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] text-graphite">
                 <li>
-                  <Link href="/#featured" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline">
+                  <Link href="/work" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline">
                     Work
                   </Link>
                 </li>
@@ -187,6 +194,32 @@ export default function ThreadAndFormCaseStudy() {
             </figcaption>
           </figure>
         </header>
+
+        {/* Try it ------------------------------------------------------------ */}
+        <section id="try" aria-labelledby="try-title" className="mx-auto mt-24 max-w-[90rem] scroll-mt-24 px-4 sm:mt-36 sm:px-6 lg:px-10">
+          <ThreadAndFormLiveDemo>
+            <h2 id="try-title" className={sectionTitle}>
+              Try it: restyle the storefront
+            </h2>
+            <p className="mt-4 max-w-[44ch] text-lg leading-relaxed">
+              Pick a colour preset and a type pairing and the storefront restyles as you choose. The colours are the
+              theme’s own tokens; it runs in your browser.
+            </p>
+          </ThreadAndFormLiveDemo>
+        </section>
+
+        {/* The full-length preview ----------------------------------------- */}
+        <section id="preview" aria-labelledby="preview-title" className="mx-auto mt-24 max-w-[90rem] scroll-mt-24 px-4 sm:mt-36 sm:px-6 lg:px-10">
+          <h2 id="preview-title" className={sectionTitle}>
+            The whole front page, top to bottom
+          </h2>
+          <p className="mt-4 max-w-[60ch] text-lg leading-relaxed">
+            Scroll the live demo’s front page at desktop or phone width, or let it scroll itself.
+          </p>
+          <div className="mt-10">
+            <FullLengthViewer title={project.title} captures={captures} sizes={previewSizes} />
+          </div>
+        </section>
 
         {/* Design goals ----------------------------------------------------- */}
         <section aria-labelledby="goals-title" className="mx-auto mt-24 max-w-[90rem] px-4 sm:mt-36 sm:px-6 lg:px-10">

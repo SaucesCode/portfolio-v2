@@ -50,6 +50,12 @@ export interface ProjectLink {
   label: string;
 }
 
+/** The colours the homepage index takes while this project is active. */
+export interface IndexPalette {
+  bg: string;
+  ink: string;
+}
+
 export interface Project {
   slug: string;
   title: string;
@@ -70,7 +76,7 @@ export interface Project {
   captures?: { desktop: FullLengthCapture; phone: FullLengthCapture };
   walkthrough?: WalkthroughStep[];
   brand?: BrandTheme;
-  /** How much room the gallery gives it: a full card (the default) or a line in "More experiments". */
+  /** How much room the work page gives it: a card with its poster (the default) or a line without one. */
   tier?: 'card' | 'list';
   /** What it is built with, as its case study states it; every case study needs one. */
   builtWith?: string;
@@ -78,6 +84,9 @@ export interface Project {
   caseStudy?: string;
   /** When the case study was first published and last meaningfully changed (YYYY-MM-DD). */
   caseStudyDates?: { published: string; updated: string };
+  index: IndexPalette;
+  /** A second real screen for the back of the homepage slab. */
+  slabBack?: Shot;
 }
 
 const desktopPoster = (slug: string): Shot => ({ src: `/work/${slug}/desktop-poster.jpg`, width: 1440, height: 900 });
@@ -101,6 +110,8 @@ const github = (repo: string): ProjectLink => ({ href: `https://github.com/Sauce
 export const projects: Project[] = [
   {
     slug: 'rowszeins-delight',
+    index: { bg: '#f3d9de', ink: '#3a1420' },
+    slabBack: rowszeinScreen('record-sale'),
     title: 'Rowszein’s Delight',
     category: 'software',
     medium: 'Business management system',
@@ -186,6 +197,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'thread-and-form',
+    index: { bg: '#ebe3d6', ink: '#1a1612' },
     title: 'Thread & Form',
     category: 'web',
     medium: 'WordPress block theme',
@@ -204,6 +216,8 @@ export const projects: Project[] = [
   },
   {
     slug: 'quickaid',
+    index: { bg: '#d3e2f4', ink: '#0d2546' },
+    slabBack: { src: '/work/quickaid/apply-address.jpg', width: 2304, height: 1381 },
     title: 'QuickAid',
     category: 'software',
     medium: 'Applicant management system',
@@ -221,6 +235,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'this-site',
+    index: { bg: '#e3e4df', ink: '#141619' },
     title: 'This site',
     category: 'web',
     medium: 'Portfolio website with an AI assistant',
@@ -228,7 +243,7 @@ export const projects: Project[] = [
     classification: 'personal',
     provenance: 'Personal project',
     summary:
-      'This portfolio: live demos in the first screen, a guided tour, an assistant that answers only from the site, and a project form that works without a mail app.',
+      'This portfolio: a homepage that opens on an index of every project, software you can try in two of its case studies, an assistant that answers only from the site, and a project form that works without a mail app.',
     links: [{ href: 'https://www.saucescode.xyz/', label: 'Visit the live site' }, github('portfolio-v2')],
     poster: desktopPoster('this-site'),
     builtWith: 'Next.js 16, React 19 and TypeScript; Upstash Redis, Gemini and Resend; hosted on Vercel',
@@ -237,6 +252,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'kinetix-athletics',
+    index: { bg: '#e4f06a', ink: '#141414' },
     title: 'Kinetix Athletics',
     category: 'web',
     medium: 'WordPress theme for an online store',
@@ -259,6 +275,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'meetingmode',
+    index: { bg: '#d5ecdf', ink: '#0f3020' },
     title: 'MeetingMode',
     category: 'experiments',
     medium: 'Browser extension',
@@ -278,6 +295,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'valence-capital',
+    index: { bg: '#d6dbe7', ink: '#0c1630' },
     tier: 'list',
     title: 'Valence Capital',
     category: 'web',
@@ -304,6 +322,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'portfolio-cms',
+    index: { bg: '#e4e0d6', ink: '#1d1b17' },
     title: 'Portfolio and CMS',
     category: 'software',
     medium: 'Website with a private admin panel',
@@ -317,6 +336,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'nexus-ai',
+    index: { bg: '#1c1e2e', ink: '#e6e7ff' },
     tier: 'list',
     title: 'Nexus AI',
     category: 'web',
@@ -331,6 +351,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'page-fishing',
+    index: { bg: '#cfe8ee', ink: '#0b2a36' },
     tier: 'list',
     title: 'Page Fishing',
     category: 'experiments',
@@ -354,9 +375,8 @@ export const getProject = (slug: string): Project => {
 };
 
 /**
- * The one place that decides which projects lead the homepage: one piece of software and one
- * website. They own the hero and the featured showcases, so the Selected Work gallery leaves
- * them out and shows different work.
+ * The one place that decides which projects lead the homepage's hero: one piece of software and one
+ * website.
  */
 export const heroProjects = {
   software: getProject('rowszeins-delight'),
@@ -365,16 +385,6 @@ export const heroProjects = {
 
 export const featuredSoftware = heroProjects.software;
 export const featuredWebsite = heroProjects.web;
-
-const heroSlugs = new Set(Object.values(heroProjects).map((project) => project.slug));
-
-export const isHeroProject = (slug: string) => heroSlugs.has(slug);
-
-/** Projects for the homepage's Selected Work gallery: everything except the hero pair. */
-export const galleryProjects = projects.filter((project) => !isHeroProject(project.slug));
-
-export const galleryCards = galleryProjects.filter((project) => project.tier !== 'list');
-export const moreExperiments = galleryProjects.filter((project) => project.tier === 'list');
 
 export type CaseStudyProject = Project & Required<Pick<Project, 'caseStudy' | 'caseStudyDates' | 'builtWith'>>;
 

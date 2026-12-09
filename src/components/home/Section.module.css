@@ -1,0 +1,70 @@
+/*
+ * The sections after the index sit on the page's colours, which follow the active line. Each opens
+ * with a hairline and a mono label, the way the index labels its projects. From tablet width the
+ * content keeps clear of the slab's column, on whichever side the slab stands beside the section.
+ */
+.section {
+  --pad: clamp(1rem, 3.2vw, 2.75rem);
+}
+
+/*
+ * The closing stretch (About and Contact) is dark in both colour schemes, so its tokens are fixed
+ * here rather than taken from the inverse ones, which turn light in dark mode. The ground and ink
+ * match closingPalette in src/lib/scroll-index/lines.ts, which the page itself wears.
+ */
+.section[data-sheet-tone='closing'] {
+  --wall: #141619;
+  --chalk: #22252a;
+  --ink: #e3e4df;
+  --graphite: #a5a9ae;
+  --rule: #3a3d42;
+  --signal: #8e97ff;
+  --signal-ink: #0e1033;
+  --signal-hover: #aab1ff;
+
+  color-scheme: dark;
+}
+
+.inner {
+  max-width: 85rem;
+  margin-inline: auto;
+  padding: clamp(3.5rem, 2rem + 5vw, 7rem) var(--pad);
+}
+
+@media (min-width: 51.25rem) {
+  .section {
+    --slab-column: calc(var(--pad) + 1.5vw + var(--slab-width) + 3rem - max(0px, (100vw - 85rem) / 2));
+  }
+
+  .section[data-slab-side='right'] .inner {
+    padding-right: var(--slab-column);
+  }
+
+  .section[data-slab-side='left'] .inner {
+    padding-left: var(--slab-column);
+  }
+}
+
+.label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid currentColor;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.meta {
+  opacity: 0.7;
+  text-align: right;
+}
+
+.title {
+  margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}

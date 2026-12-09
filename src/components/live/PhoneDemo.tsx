@@ -7,18 +7,18 @@ import { SaleControls } from './SaleControls';
 import type { RowszeinDemo } from './useRowszeinDemo';
 import styles from './PhoneDemo.module.css';
 
-/** The hero's phone breakpoint; from here up the window in the hero is large enough to use. */
+/** The demo's phone breakpoint; from here up its window is large enough to use. */
 const WIDE = '(min-width: 37.5rem)';
 
 /**
- * On phones the hero's dashboard is a desktop app squeezed small. This opens it full screen in the
- * app's phone layout, sharing the hero's demo state, so a sale made here is there on closing.
+ * On phones the live dashboard is a desktop app squeezed small. This opens it full screen in the
+ * app's phone layout, sharing the demo's state, so a sale made here is there on closing.
  */
 export function PhoneDemo({ demo, announce }: { demo: RowszeinDemo; announce: (message: string) => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  // The hero's status region is outside this modal, so it is inert while open; the view speaks for itself.
+  // The demo's status region is outside this modal, so it is inert while open; the view speaks for itself.
   const [said, setSaid] = useState('');
   const say = (message: string) => {
     setSaid(message);
@@ -29,7 +29,7 @@ export function PhoneDemo({ demo, announce }: { demo: RowszeinDemo; announce: (m
     if (!open) return;
     const root = document.documentElement;
     root.style.overflow = 'hidden';
-    // Turned sideways or resized past the phone breakpoint: the hero's own window takes over.
+    // Turned sideways or resized past the phone breakpoint: the demo's own window takes over.
     const wide = window.matchMedia(WIDE);
     const onChange = () => wide.matches && dialogRef.current?.close();
     wide.addEventListener('change', onChange);
@@ -58,13 +58,13 @@ export function PhoneDemo({ demo, announce }: { demo: RowszeinDemo; announce: (m
         onClose={() => {
           setOpen(false);
           setSaid('');
-          // Turned wide, the button is hidden; focus goes to the hero's own sale buttons instead.
+          // Turned wide, the button is hidden; focus goes to the demo's own sale buttons instead.
           const trigger = triggerRef.current;
           if (trigger?.getClientRects().length) return trigger.focus();
-          const hero = [...document.querySelectorAll<HTMLElement>('[role="group"][aria-label="Try Rowszein’s Delight"] button')].find(
+          const saleButton = [...document.querySelectorAll<HTMLElement>('[role="group"][aria-label="Try Rowszein’s Delight"] button')].find(
             (button) => !dialogRef.current?.contains(button),
           );
-          hero?.focus();
+          saleButton?.focus();
         }}
       >
         <div className={styles.frame}>

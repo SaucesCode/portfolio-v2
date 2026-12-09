@@ -1,5 +1,6 @@
 import { statSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { featuredSoftware, featuredWebsite } from '../src/data/projects';
 import { liveHero, palette, stylePresets, typePairs } from '../src/data/thread-and-form';
 import { demoProducts, type DemoIngredient } from '../src/data/rowszein-demo';
 import {
@@ -26,6 +27,11 @@ const sell = (state: DemoState, id: Parameters<typeof recordSale>[1], times = 1)
 };
 
 const product = (id: string) => demoProducts.find((p) => p.id === id)!;
+
+/** The live demos sit in their case studies, in the section after the introduction. */
+const ROWSZEIN = `${featuredSoftware.caseStudy}#try`;
+const THREAD_AND_FORM = `${featuredWebsite.caseStudy}#try`;
+const demoWindow = (page: Page) => page.locator('#try [data-window]');
 
 test.describe('Rowszein demo logic', () => {
   test('consumption follows the app’s cumulative half-up rounding', () => {
@@ -86,13 +92,13 @@ test.describe('Thread & Form demo data', () => {
   });
 });
 
-test.describe('Live Rowszein demo in the hero', () => {
-  test.skip(({ isMobile }) => isMobile, 'Interaction is covered on desktop; the phone layout is checked in the hero tests.');
-  const live = (page: import('@playwright/test').Page) => page.locator('[data-live="ready"][data-live-id="software"]');
-  const controls = (page: import('@playwright/test').Page) => page.getByRole('group', { name: 'Try Rowszein’s Delight' });
+test.describe('Live Rowszein demo in its case study', () => {
+  test.skip(({ isMobile }) => isMobile, 'Interaction is covered on desktop; phones are covered by the full-screen view below.');
+  const live = (page: Page) => page.locator('[data-live="ready"][data-live-id="software"]');
+  const controls = (page: Page) => page.getByRole('group', { name: 'Try Rowszein’s Delight' });
 
   test('selling shows the low-stock alert and announces it', async ({ page }) => {
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await expect(live(page)).toBeVisible();
     for (let i = 0; i < 5; i++) await controls(page).getByRole('button', { name: /Sell 1 Ube Cream/ }).click();
     await expect(live(page)).toContainText('All-purpose flour');
@@ -100,7 +106,7 @@ test.describe('Live Rowszein demo in the hero', () => {
   });
 
   test('net sales add up and reset restores the start', async ({ page }) => {
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await expect(live(page)).toBeVisible();
     for (let i = 0; i < 3; i++) await controls(page).getByRole('button', { name: /Sell 1 Classic Glazed/ }).click();
     await expect(live(page)).toContainText('₱180,115.00');
@@ -110,17 +116,16 @@ test.describe('Live Rowszein demo in the hero', () => {
   });
 });
 
-test.describe('Live Thread & Form demo in the hero', () => {
-  test.skip(({ isMobile }) => isMobile, 'Interaction is covered on desktop; the phone layout is checked in the hero tests.');
-  const showWebsite = async (page: import('@playwright/test').Page) => {
-    await page.goto('/');
-    await page.getByRole('radio', { name: /Thread & Form/ }).click();
+test.describe('Live Thread & Form demo in its case study', () => {
+  test.skip(({ isMobile }) => isMobile, 'Interaction is covered on desktop.');
+  const showWebsite = async (page: Page) => {
+    await page.goto(THREAD_AND_FORM);
     const live = page.locator('[data-live="ready"][data-live-id="web"]');
     await expect(live).toBeVisible();
     return { live, colours: page.getByRole('radiogroup', { name: 'Colour' }), type: page.getByRole('radiogroup', { name: 'Type' }) };
   };
 
-  test('a colour preset restyles the whole hero', async ({ page }) => {
+  test('a colour preset restyles the whole storefront', async ({ page }) => {
     const { live, colours } = await showWebsite(page);
     await colours.getByRole('radio', { name: 'Navy' }).click();
     await expect(live.locator('[data-theme-ground]')).toHaveCSS('background-color', 'rgb(17, 20, 26)');
@@ -144,47 +149,20 @@ test.describe('Live Thread & Form demo in the hero', () => {
   });
 });
 
-test.describe('Live hero behaviour', () => {
-  test('a tap made before the page has hydrated still wins', async ({ page }) => {
-    await page.route('**/_next/static/chunks/**', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      await route.continue();
-    });
-    await page.goto('/', { waitUntil: 'commit' });
-    const web = page.getByRole('radio', { name: /Thread & Form/ });
-    await web.click();
-    await expect(web).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
-    await expect(page.locator('[data-id="web"][data-role]')).toHaveAttribute('data-role', 'primary');
+test.describe('Live demo behaviour', () => {
+  test('the demo window says it is a live demo once live', async ({ page }) => {
+    await page.goto(ROWSZEIN);
+    await expect(demoWindow(page)).toContainText('Live demo · sample data, running in your browser');
   });
 
-  test('switching windows keeps sales and styling', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Covered on desktop.');
-    await page.goto('/');
-    const software = page.getByRole('radio', { name: /Rowszein/ });
-    const web = page.getByRole('radio', { name: /Thread & Form/ });
-    await expect(page.locator('[data-live="ready"][data-live-id="software"]')).toBeVisible();
-    const sell = page.getByRole('group', { name: 'Try Rowszein’s Delight' }).getByRole('button', { name: /Sell 1 Ube Cream/ });
-    await sell.click();
-    await sell.click();
-    await web.click();
-    await page.getByRole('radiogroup', { name: 'Colour' }).getByRole('radio', { name: 'Navy' }).click();
-    await software.click();
-    await expect(page.locator('[data-live="ready"][data-live-id="software"]')).toContainText('₱180,120.00');
-    await web.click();
-    await expect(page.getByRole('radiogroup', { name: 'Colour' }).getByRole('radio', { name: 'Navy' })).toHaveAttribute('aria-checked', 'true');
-  });
-
-  test('the main window says it is a live demo once live', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('[data-role="primary"]')).toContainText('Live demo · sample data, running in your browser');
-  });
-
-  test('without JavaScript the hero shows its screenshots and no live layer', async ({ browser }) => {
+  test('without JavaScript each demo shows its screenshot and no live layer', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto('/');
-    await expect(page.locator('[data-role] img')).toHaveCount(2);
-    await expect(page.locator('[data-live]')).toHaveCount(0);
+    for (const url of [ROWSZEIN, THREAD_AND_FORM]) {
+      await page.goto(url);
+      await expect(demoWindow(page).locator('img')).toHaveCount(1);
+      await expect(page.locator('[data-live]')).toHaveCount(0);
+    }
     await context.close();
   });
 });
@@ -192,7 +170,7 @@ test.describe('Live hero behaviour', () => {
 test.describe('Live demo scale', () => {
   test('demo text scales with its window, not the viewport', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Checked at desktop width.');
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     const layer = page.locator('[data-live="ready"][data-live-id="software"]');
     await expect(layer).toBeVisible();
     const ratio = await layer.evaluate((el) => {
@@ -205,27 +183,27 @@ test.describe('Live demo scale', () => {
   });
 });
 
-test.describe('Live hero review fixes', () => {
-  const tryRow = (page: import('@playwright/test').Page) => page.locator('[class*="tryRow"]');
+test.describe('Live demo review fixes', () => {
+  const tryRow = (page: Page) => page.locator('[class*="tryRow"]');
 
-  test('the hero does not move when the live demo arrives, or when switching', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'commit' });
-    await page.locator('#intro-title').waitFor();
-    const before = await page.locator('#intro-title').evaluate((el) => el.getBoundingClientRect().top + scrollY);
-    await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
-    await page.waitForTimeout(400);
-    const after = await page.locator('#intro-title').evaluate((el) => el.getBoundingClientRect().top + scrollY);
-    expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
-    const softwareRow = (await tryRow(page).boundingBox())!.height;
-    await page.getByRole('radio', { name: /Thread & Form/ }).click();
-    await expect(page.getByRole('radiogroup', { name: 'Colour' })).toBeVisible();
-    expect((await tryRow(page).boundingBox())!.height).toBeCloseTo(softwareRow, 0);
+  test('nothing after a demo moves when it arrives', async ({ page }) => {
+    for (const url of [ROWSZEIN, THREAD_AND_FORM]) {
+      await page.goto(url, { waitUntil: 'commit' });
+      const next = page.locator('#try ~ section').first();
+      await next.waitFor({ state: 'attached' });
+      const before = await next.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+      await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
+      await expect(tryRow(page).locator('button').first()).toBeVisible();
+      await page.waitForTimeout(400);
+      const after = await next.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+      expect(Math.abs(after - before), url).toBeLessThanOrEqual(1);
+    }
   });
 
   test('without JavaScript the controls row takes no space', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     const box = await page.locator('[class*="tryRow"]').evaluate((el) => {
       const style = getComputedStyle(el);
       return el.getBoundingClientRect().height + parseFloat(style.marginTop);
@@ -243,9 +221,7 @@ test.describe('Live hero review fixes', () => {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       await route.continue();
     });
-    await page.goto('/');
-    await expect(page.locator('[data-live="ready"][data-live-id="software"]')).toBeAttached();
-    await page.getByRole('radio', { name: /Thread & Form/ }).click();
+    await page.goto(THREAD_AND_FORM);
     for (let i = 0; i < 15; i++) {
       const controls = await page.getByRole('radiogroup', { name: 'Colour' }).count();
       const ready = await page.locator('[data-live="ready"][data-live-id="web"]').count();
@@ -270,30 +246,30 @@ test.describe('Live hero review fixes', () => {
         }
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-live'] });
     });
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
     // Stored as count + 1 so that "no font still loading" reads as 1.
     expect(await page.evaluate(() => (window as unknown as { __fontsAtReady: number }).__fontsAtReady)).toBe(1);
   });
 
-  test('a failed demo download leaves the hero and its screenshots in place', async ({ page, request }) => {
-    const html = await (await request.get('/')).text();
+  test('a failed demo download leaves the case study and its screenshot in place', async ({ page, request }) => {
+    const html = await (await request.get(featuredSoftware.caseStudy!)).text();
     const initial = new Set([...html.matchAll(/\/_next\/static\/chunks\/[^"']+\.js/g)].map((m) => m[0]));
     await page.route('**/_next/static/chunks/**', (route) =>
       initial.has(new URL(route.request().url()).pathname) ? route.continue() : route.abort(),
     );
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await page.waitForTimeout(3000);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('[data-role] img')).toHaveCount(2);
+    await expect(demoWindow(page).locator('img')).toHaveCount(1);
     await expect(page.getByText(/Application error/i)).toHaveCount(0);
   });
 
-  test('the main window always shows its screenshot or a ready demo', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'commit' });
-    await page.locator('[data-role="primary"]').waitFor();
+  test('the demo window always shows its screenshot or a ready demo', async ({ page }) => {
+    await page.goto(ROWSZEIN, { waitUntil: 'commit' });
+    await demoWindow(page).waitFor();
     for (let i = 0; i < 25; i++) {
-      const state = await page.locator('[data-role="primary"]').evaluate((el) => {
+      const state = await demoWindow(page).evaluate((el) => {
         const img = el.querySelector('img')!;
         const live = el.querySelector('[data-live]') as HTMLElement | null;
         return { image: getComputedStyle(img).opacity === '1', live: live?.dataset.live ?? 'none', liveOpacity: live ? getComputedStyle(live).opacity : '0' };
@@ -306,7 +282,7 @@ test.describe('Live hero review fixes', () => {
 
   test('selling out keeps focus on the button and says why', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Keyboard behaviour is checked on desktop.');
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     const button = page.getByRole('group', { name: 'Try Rowszein’s Delight' }).getByRole('button', { name: /Sell 1 Classic Glazed/ });
     await button.focus();
     for (let i = 0; i < 65; i++) await page.keyboard.press('Enter');
@@ -317,13 +293,13 @@ test.describe('Live hero review fixes', () => {
 });
 
 test.describe('Phone demo view', () => {
-  const trigger = (page: import('@playwright/test').Page) => page.getByRole('button', { name: 'Try it full screen' });
-  const view = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: 'Rowszein’s Delight demo' });
+  const trigger = (page: Page) => page.getByRole('button', { name: 'Try it full screen' });
+  const view = (page: Page) => page.getByRole('dialog', { name: 'Rowszein’s Delight demo' });
   const figure = (scope: import('@playwright/test').Locator) => scope.locator('[data-layout="phone"] [data-figure="net-sales"]');
 
   test('phones can open the demo full screen and sell in it', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'The full-screen view is for phones.');
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await trigger(page).click({ timeout: 15_000 });
     await expect(view(page)).toBeVisible();
     const before = await figure(view(page)).innerText();
@@ -336,7 +312,7 @@ test.describe('Phone demo view', () => {
 
   test('closing keeps the sale and returns focus', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'The full-screen view is for phones.');
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await trigger(page).click({ timeout: 15_000 });
     await view(page).getByRole('button', { name: /Sell 1 Classic Glazed/ }).click();
     const sold = await figure(view(page)).innerText();
@@ -348,27 +324,40 @@ test.describe('Phone demo view', () => {
 
   test('turning the phone wide closes the view', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'The full-screen view is for phones.');
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await trigger(page).click({ timeout: 15_000 });
     await expect(view(page)).toBeVisible();
     await page.setViewportSize({ width: 812, height: 375 });
     await expect(view(page)).toBeHidden();
-    // The full-screen button is hidden at this width, so focus lands on the hero's own sale buttons.
+    // The full-screen button is hidden at this width, so focus lands on the demo's own sale buttons.
     await expect(page.getByRole('group', { name: 'Try Rowszein’s Delight' }).getByRole('button').first()).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
   test('sales made full screen are announced to screen readers', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'The full-screen view is for phones.');
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await trigger(page).click({ timeout: 15_000 });
     await view(page).getByRole('button', { name: /Sell 1 Ube Cream/ }).click();
     await expect(view(page).getByRole('status')).toContainText('Ube Cream');
   });
 
+  test('the full-screen button keeps its distance from the sale buttons', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'The full-screen button is for phones.');
+    await page.goto(ROWSZEIN);
+    await expect(trigger(page)).toBeVisible({ timeout: 15_000 });
+    const gap = await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('[role="group"][aria-label="Try Rowszein’s Delight"] button')].filter((b) => !b.closest('dialog'));
+      const lowest = Math.max(...buttons.map((b) => b.getBoundingClientRect().bottom));
+      const t = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Try it full screen'))!;
+      return t.getBoundingClientRect().top - lowest;
+    });
+    expect(gap).toBeGreaterThanOrEqual(12);
+  });
+
   test('larger screens have no full-screen button', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Phones show the button.');
-    await page.goto('/');
+    await page.goto(ROWSZEIN);
     await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
     await expect(trigger(page)).toBeHidden();
   });

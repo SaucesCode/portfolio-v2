@@ -23,7 +23,7 @@
   outline-offset: 2px;
 }
 
-/* Phones only: from the hero's breakpoint up, the window in the hero is large enough. */
+/* Phones only: from the demo's breakpoint up, its window is large enough. */
 @media (min-width: 37.5rem) {
   .trigger {
     display: none;
