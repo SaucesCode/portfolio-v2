@@ -1,17 +1,35 @@
 // Renders the J mark at the sizes browsers and phones use, in the site's ink and three project
 // palettes, plus one sheet that shows them side by side with the 16 px icon in a mock browser tab.
+// With --write-app-icons it instead writes the site's own icons, in the site's ink, into src/app.
 // Usage: node scripts/icon-previews.mjs <output-dir>
-import { mkdirSync } from 'node:fs';
+//        node scripts/icon-previews.mjs --write-app-icons
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { iconSvg } from '../src/lib/icon.ts';
 
+const siteInk = { bg: '#141619', ink: '#e3e4df' };
+
+if (process.argv[2] === '--write-app-icons') {
+  const app = fileURLToPath(new URL('../src/app/', import.meta.url));
+  writeFileSync(join(app, 'icon.svg'), `${iconSvg(siteInk.bg, siteInk.ink)}\n`);
+  // iOS rounds the corners itself and shows transparency as black, so the touch icon is full-bleed.
+  await sharp(Buffer.from(iconSvg(siteInk.bg, siteInk.ink)), { density: (72 * 180) / 32 })
+    .resize(180, 180)
+    .flatten({ background: siteInk.bg })
+    .png()
+    .toFile(join(app, 'apple-icon.png'));
+  console.log('wrote src/app/icon.svg and src/app/apple-icon.png');
+  process.exit(0);
+}
+
 const out = process.argv[2];
-if (!out) throw new Error('Usage: node scripts/icon-previews.mjs <output-dir>');
+if (!out) throw new Error('Usage: node scripts/icon-previews.mjs <output-dir> | --write-app-icons');
 mkdirSync(out, { recursive: true });
 
 const palettes = [
-  { name: 'site-ink', bg: '#141619', ink: '#e3e4df' },
+  { name: 'site-ink', ...siteInk },
   { name: 'rowszein', bg: '#f3d9de', ink: '#3a1420' },
   { name: 'kinetix', bg: '#e4f06a', ink: '#141414' },
   { name: 'nexus', bg: '#1c1e2e', ink: '#e6e7ff' },

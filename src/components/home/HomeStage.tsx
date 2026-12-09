@@ -10,6 +10,7 @@ import { Compass } from '../nav/Compass';
 import { Slab, SlabWarmup, type DrawnFace, type SlabTarget } from '../index/Slab';
 import { useActiveLine } from './ActiveLine';
 import { ContactChoices } from './ContactChoices';
+import { useLiveFavicon } from './useLiveFavicon';
 import styles from './HomeStage.module.css';
 
 const projectBySlug = (slug: string) => projects.find((p) => p.slug === slug)!;
@@ -71,6 +72,7 @@ function StepFace({ index }: { index: number }) {
 export function HomeStage() {
   const { line, indexOpen, turned, setTurned, faces } = useActiveLine();
   const warm = useIdleMount();
+  useLiveFavicon(line.palette);
   const shown = shownFor(line, turned, faces.github);
   // The first question is read and clicked, so the slab holds still and square to the screen there.
   const atContact = line.face.kind === 'contact';

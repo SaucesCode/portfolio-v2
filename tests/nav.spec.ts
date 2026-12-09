@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { projects } from '../src/data/projects';
 import { site } from '../src/data/site';
+import { J_PATH } from '../src/lib/icon';
 import { closingPalette, processPalettes } from '../src/lib/scroll-index/lines';
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
@@ -157,6 +158,35 @@ test.describe('The navigation', () => {
     await expect(nav(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
     await expect(nav(page)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  });
+});
+
+test.describe('The icon', () => {
+  const iconHref = (page: Page) => page.locator('link[rel="icon"]').first().getAttribute('href');
+
+  test('the static icons are the J', async ({ request }) => {
+    const svg = await (await request.get('/icon.svg')).text();
+    expect(svg).toContain(J_PATH);
+    const png = await (await request.get('/apple-icon.png')).body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)], 'width and height from the PNG header').toEqual([180, 180]);
+  });
+
+  test('the tab icon follows the active line on the homepage', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-line="service:wordpress"] [data-line-name]').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      scrollBy({ top: r.top + r.height / 2 - innerHeight * (matchMedia('(max-width: 819.98px)').matches ? 0.62 : 0.5), behavior: 'instant' });
+    });
+    await expect.poll(() => iconHref(page)).toMatch(/^data:image\/svg\+xml,/);
+    expect(await iconHref(page)).toContain(encodeURIComponent('#e4f06a'));
+  });
+
+  test('case studies keep the static icon', async ({ page }) => {
+    await page.goto('/');
+    await expect.poll(() => iconHref(page)).toMatch(/^data:/);
+    await page.goto('/work/rowszeins-delight');
+    await expect(page.locator('link[rel="icon"][href^="data:"]')).toHaveCount(0);
+    expect(await iconHref(page)).toMatch(/^\/icon\.svg/);
   });
 });
 
