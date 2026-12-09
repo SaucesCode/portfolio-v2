@@ -142,6 +142,16 @@ test.describe('The navigation', () => {
     await expect(wordmark(page)).toHaveCSS('color', rgb(projects.find((p) => p.slug === 'kinetix-athletics')!.index.ink));
   });
 
+  test('on the homepage the bar takes the active line’s colours once the page scrolls', async ({ page }) => {
+    await page.goto('/');
+    await expect(nav(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await page.locator('[data-line="service:wordpress"] [data-line-name]').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      scrollBy({ top: r.top + r.height / 2 - innerHeight * (matchMedia('(max-width: 819.98px)').matches ? 0.62 : 0.5), behavior: 'instant' });
+    });
+    await expect(nav(page)).toHaveCSS('background-color', rgb(projects.find((p) => p.slug === 'kinetix-athletics')!.index.bg));
+  });
+
   test('off the homepage the bar takes the page colour once the page scrolls', async ({ page }) => {
     await page.goto('/work');
     await expect(nav(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

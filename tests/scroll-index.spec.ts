@@ -293,6 +293,78 @@ test.describe('Contact: the first question', () => {
   });
 });
 
+test.describe('The compass', () => {
+  const compass = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
+
+  test('the compass appears only after the dial leaves', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The compass is a desktop instrument.');
+    await page.goto('/');
+    await expect(compass(page)).toBeHidden();
+    await atBand(page, 'service:applications');
+    await expect(compass(page)).toBeVisible();
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(compass(page)).toBeHidden();
+  });
+
+  test('the compass marks the current section and its links scroll there', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The compass is a desktop instrument.');
+    await page.goto('/');
+    await atBand(page, 'step:2');
+    await expect(compass(page).getByRole('link', { name: 'Process' })).toHaveAttribute('aria-current', 'location');
+    await expect(compass(page).locator('[aria-current]')).toHaveCount(1);
+    await expect(compass(page)).toHaveCSS('transform', 'none');
+    for (const [name, href] of [['Work', '#index'], ['Services', '#services'], ['Process', '#process'], ['About', '#about'], ['Contact', '#contact']]) {
+      const link = compass(page).getByRole('link', { name, exact: true });
+      await expect(link).toHaveAttribute('href', href);
+      const box = (await link.boundingBox())!;
+      expect(Math.min(box.width, box.height), `${name} is a 44px target`).toBeGreaterThanOrEqual(44);
+    }
+    await compass(page).getByRole('link', { name: 'About' }).click();
+    await expect(page.locator('#about')).toBeInViewport();
+  });
+
+  test('the compass keeps clear of the reading column, the slab and its turn-over', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The compass is a desktop instrument.');
+    for (const [width, height] of [[1280, 800], [1440, 900], [1366, 625], [900, 600], [1440, 600]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      await atBand(page, 'service:backend');
+      await expect(compass(page)).toHaveCSS('transform', 'none');
+      const box = await compass(page).evaluate((el) => el.getBoundingClientRect().toJSON());
+      const textRight = await page.evaluate(() => {
+        let right = 0;
+        for (const el of document.querySelectorAll('main [data-line], main [data-line-lead]')) {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          for (const r of range.getClientRects()) if (r.bottom > 0 && r.top < innerHeight && r.width > 0) right = Math.max(right, r.right);
+        }
+        return right;
+      });
+      expect(box.left, `right of the text at ${width}x${height}`).toBeGreaterThanOrEqual(textRight);
+      for (const sel of ['[data-slab]', '[data-slab-foot]']) {
+        const other = await page.locator(`[data-stage-layer] ${sel}`).first().evaluate((el) => el.getBoundingClientRect().toJSON());
+        expect(overlaps(box, other), `clear of ${sel} at ${width}x${height}`).toBe(false);
+      }
+    }
+  });
+
+  test('no compass on phones', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await atBand(page, 'service:applications');
+    await expect(compass(page)).toBeHidden();
+  });
+
+  test("the dial's ticks are unchanged", async ({ page }) => {
+    await page.goto('/');
+    const ticks = page.locator('[data-dial] [data-dial-face] svg > line');
+    await expect(ticks).toHaveCount(33);
+    const at = (i: number) => ticks.nth(i).evaluate((el) => ['x1', 'y1', 'x2', 'y2'].map((a) => Number(el.getAttribute(a))));
+    expect(await at(0)).toEqual([59.7, 120.55, 43.94, 117.77]);
+    expect(await at(32)).toEqual([280.3, 120.55, 296.06, 117.77]);
+  });
+});
+
 test.describe('Without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 

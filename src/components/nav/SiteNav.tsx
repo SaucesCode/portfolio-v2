@@ -15,8 +15,8 @@ const Rule = () => <span aria-hidden className={styles.rule} />;
 /**
  * The site's bar, set in the index's language: the wordmark in the wide capitals, which opens the
  * menu (and links home without JavaScript), and two mono controls. On the homepage it floats over
- * the page in the active line's ink; elsewhere it sticks to the top in the site's ink and takes the
- * page colour once the page scrolls under it.
+ * the page in the active line's colours; elsewhere it sticks to the top in the site's. Either way it
+ * takes a background only once the page scrolls under it.
  */
 export function SiteNav({ onHome }: { onHome: boolean }) {
   const active = useOptionalActiveLine();
@@ -26,12 +26,11 @@ export function SiteNav({ onHome }: { onHome: boolean }) {
   const menuId = useId();
 
   useEffect(() => {
-    if (onHome) return;
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [onHome]);
+  }, []);
 
   const openMenu = (event: MouseEvent<HTMLAnchorElement>) => {
     // A modified click keeps the link's own meaning: home, in a new tab or window.
@@ -40,10 +39,10 @@ export function SiteNav({ onHome }: { onHome: boolean }) {
     setOpen(true);
   };
 
-  const ink = active ? ({ '--nav-ink': active.line.palette.ink } as CSSProperties) : undefined;
+  const colours = active ? ({ '--nav-ink': active.line.palette.ink, '--nav-bg': active.line.palette.bg } as CSSProperties) : undefined;
 
   return (
-    <nav aria-label="Site" className={cn(styles.bar, onHome ? styles.floating : styles.sticky, scrolled && styles.grounded)} style={ink}>
+    <nav aria-label="Site" className={cn(styles.bar, onHome ? styles.floating : styles.sticky, scrolled && styles.grounded)} style={colours}>
       <Link
         ref={wordmarkRef}
         href="/"

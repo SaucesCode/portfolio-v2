@@ -6,6 +6,7 @@ import { phases } from '@/data/terms';
 import type { Line } from '@/lib/scroll-index/lines';
 import { useIdleMount } from '../live/useIdleMount';
 import { backFace, frontFace, metaOf, morphFor, warmFaces } from '../index/faces';
+import { Compass } from '../nav/Compass';
 import { Slab, SlabWarmup, type DrawnFace, type SlabTarget } from '../index/Slab';
 import { useActiveLine } from './ActiveLine';
 import { ContactChoices } from './ContactChoices';
@@ -90,6 +91,7 @@ export function HomeStage() {
           {shown.caption}
         </p>
       </Slab>
+      <Compass />
       {warm && <SlabWarmup faces={warmFaces} />}
     </div>
   );

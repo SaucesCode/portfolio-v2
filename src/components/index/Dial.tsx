@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { DialFilter } from '@/lib/project-index';
+import { DIAL_ARC, dialTicks } from './dial-geometry';
 import { setNeedle, swingNeedle } from './motion';
 import styles from './Dial.module.css';
 
@@ -13,15 +14,7 @@ const stops: { filter: DialFilter; label: string }[] = [
 
 export const needleAngle: Record<DialFilter, number> = { software: -60, all: 0, web: 60 };
 
-/** The pivot sits at (170, 140) in the 340 x 150 drawing; ticks every 5 degrees, long ones every 40. */
-const ticks = Array.from({ length: 33 }, (_, i) => {
-  const angle = -80 + i * 5;
-  const rad = ((angle - 90) * Math.PI) / 180;
-  const long = angle % 40 === 0;
-  const [r1, r2] = [long ? 112 : 120, 128];
-  const at = (r: number) => [+(170 + r * Math.cos(rad)).toFixed(2), +(140 + r * Math.sin(rad)).toFixed(2)];
-  return { key: angle, from: at(r1), to: at(r2), long };
-});
+const ticks = dialTicks();
 
 const snap = (angle: number): DialFilter => (angle < -30 ? 'software' : angle > 30 ? 'web' : 'all');
 
@@ -68,7 +61,7 @@ export function Dial({ filter, counts, onChange }: Props) {
   };
 
   return (
-    <div className={styles.dial} role="radiogroup" aria-label="Show systems, everything, or websites" onKeyDown={onKeyDown}>
+    <div className={styles.dial} data-dial role="radiogroup" aria-label="Show systems, everything, or websites" onKeyDown={onKeyDown}>
       <div
         ref={faceRef}
         className={styles.face}
@@ -105,7 +98,7 @@ export function Dial({ filter, counts, onChange }: Props) {
               opacity={tick.long ? 0.8 : 0.4}
             />
           ))}
-          <path d="M 40 140 A 130 130 0 0 1 300 140" fill="none" stroke="currentColor" strokeWidth={1} opacity={0.4} />
+          <path d={DIAL_ARC} fill="none" stroke="currentColor" strokeWidth={1} opacity={0.4} />
           <g ref={needleRef} className={styles.needle} data-needle style={{ transform: `rotate(${firstAngle}deg)` }}>
             <line x1={170} y1={140} x2={170} y2={28} stroke="currentColor" strokeWidth={1.5} />
             <circle cx={170} cy={28} r={4} fill="currentColor" />

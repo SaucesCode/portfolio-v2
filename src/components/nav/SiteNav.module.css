@@ -1,7 +1,7 @@
 /*
- * The bar has no background of its own on the homepage, where it wears the active line's ink
- * (--nav-ink). Elsewhere it is in the site's ink and takes the page colour once content scrolls
- * under it. Only the controls take the pointer; the rest of the bar lets clicks through.
+ * On the homepage the bar wears the active line's colours (--nav-ink, --nav-bg), elsewhere the
+ * site's. It is clear over the top of the page and takes the background once content scrolls under
+ * it, cross-fading with the page. Only the controls take the pointer; the rest lets clicks through.
  */
 .bar {
   --pad: clamp(1rem, 3.2vw, 2.75rem);
@@ -16,7 +16,7 @@
   pointer-events: none;
   transition:
     color 450ms var(--ease-in-out),
-    background-color var(--dur-component) var(--ease-out);
+    background-color 450ms var(--ease-in-out);
   view-transition-name: site-nav;
 }
 
@@ -31,7 +31,7 @@
 }
 
 .grounded {
-  background: var(--wall);
+  background: var(--nav-bg, var(--wall));
 }
 
 .wordmark,
