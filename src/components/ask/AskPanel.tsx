@@ -1,11 +1,11 @@
 'use client';
 
-import { MessageSquareText, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { inquiryHref } from '@/data/site';
 import type { AskAction } from '@/lib/ask/gemini';
 import { actionLabel, runAction } from './actions';
+import panel from '../panel/Panel.module.css';
 import { ASK_OPEN_EVENT } from './open';
 import styles from './AskPanel.module.css';
 
@@ -38,10 +38,10 @@ function problemText(problem: Problem): string {
 }
 
 /**
- * "Ask about my work": a button and a dialog that answers from the site and acts on the page.
- * `triggerContent` replaces the button's icon and label where the button is drawn differently.
+ * "Ask about my work": a button and a dialog that answers from the site and acts on the page. The
+ * caller draws the button (`triggerClassName`, `triggerContent`); the dialog is the shared side panel.
  */
-export function AskPanel({ triggerClassName, triggerContent }: { triggerClassName?: string; triggerContent?: ReactNode }) {
+export function AskPanel({ triggerClassName, triggerContent }: { triggerClassName: string; triggerContent: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -127,39 +127,37 @@ export function AskPanel({ triggerClassName, triggerContent }: { triggerClassNam
 
   return (
     <>
-      <button ref={triggerRef} type="button" className={triggerClassName ?? styles.trigger} aria-label="Ask about my work" aria-keyshortcuts="/ Control+K" onClick={open}>
-        {triggerContent ?? (
-          <>
-            <MessageSquareText aria-hidden size={18} />
-            <span className={styles.triggerText}>Ask</span>
-          </>
-        )}
+      <button ref={triggerRef} type="button" className={triggerClassName} aria-label="Ask about my work" aria-keyshortcuts="/ Control+K" onClick={open}>
+        {triggerContent}
       </button>
 
       <dialog
         ref={dialogRef}
-        className={styles.dialog}
+        className={panel.dialog}
         aria-labelledby="ask-title"
         onClose={() => (openerRef.current?.isConnected ? openerRef.current : triggerRef.current)?.focus()}
         onClick={(event) => event.target === dialogRef.current && dialogRef.current?.close()}
       >
-        <div className={styles.sheet}>
-          <header className={styles.head}>
-            <h2 id="ask-title" className={styles.title}>
+        <div className={`${panel.frame} ${styles.frame}`}>
+          <header className={panel.head}>
+            <h2 id="ask-title" className={panel.title}>
               Ask about my work
             </h2>
-            <button type="button" className={styles.close} aria-label="Close" onClick={() => dialogRef.current?.close()}>
-              <X aria-hidden size={20} />
+            <button type="button" className={panel.close} onClick={() => dialogRef.current?.close()}>
+              Close
             </button>
           </header>
 
-          <div className={styles.body} aria-live="polite" aria-busy={pending}>
+          <div className={`${panel.body} ${styles.body}`} aria-live="polite" aria-busy={pending}>
             {exchanges.length === 0 && !pending && (
-              <ul className={styles.suggestions}>
+              <ul className={panel.rows}>
                 {suggestions.map((text) => (
                   <li key={text}>
-                    <button type="button" className={styles.chip} onClick={() => void ask(text)}>
-                      {text}
+                    <button type="button" className={panel.row} onClick={() => void ask(text)}>
+                      <span>{text}</span>
+                      <span aria-hidden className={panel.arrow}>
+                        →
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -167,25 +165,28 @@ export function AskPanel({ triggerClassName, triggerContent }: { triggerClassNam
             )}
             {exchanges.map((exchange, i) => (
               <div key={i} className={styles.exchange}>
-                <p className={styles.question}>{exchange.question}</p>
+                <p className={`${panel.label} ${styles.question}`}>{exchange.question}</p>
                 <p className={styles.answer}>{exchange.answer}</p>
                 {exchange.actions.length > 0 && (
                   <div className={styles.actions}>
                     {exchange.actions.map((action) => (
-                      <button key={actionLabel(action)} type="button" className={styles.action} onClick={() => act(action)}>
-                        {actionLabel(action)}
+                      <button key={actionLabel(action)} type="button" className={`${panel.label} ${styles.action}`} onClick={() => act(action)}>
+                        <span>{actionLabel(action)}</span>
+                        <span aria-hidden className={panel.arrow}>
+                          →
+                        </span>
                       </button>
                     ))}
                   </div>
                 )}
               </div>
             ))}
-            {pending && <p className={styles.skeleton}>Looking through the site…</p>}
+            {pending && <p className={`${panel.label} ${styles.skeleton}`}>Looking through the site…</p>}
             {/* Announced by the surrounding live region; role="alert" here would read it twice. */}
             {problem && (
-              <p className={styles.problem}>
+              <p className={panel.problem}>
                 {problemText(problem)}{' '}
-                <a href={inquiryHref} className={styles.mail}>
+                <a href={inquiryHref} className={panel.mail}>
                   Email James instead
                 </a>
               </p>
@@ -199,7 +200,7 @@ export function AskPanel({ triggerClassName, triggerContent }: { triggerClassNam
             <textarea
               id="ask-question"
               ref={inputRef}
-              className={styles.input}
+              className={panel.input}
               rows={2}
               maxLength={MAX}
               value={question}
@@ -213,19 +214,21 @@ export function AskPanel({ triggerClassName, triggerContent }: { triggerClassNam
               }}
             />
             <div className={styles.formFoot}>
-              <span className={styles.count} aria-hidden>
+              <span className={`${panel.label} ${styles.count}`} aria-hidden>
                 {question.length}/{MAX}
               </span>
-              <button type="submit" className={styles.submit} disabled={pending}>
-                Ask
+              <button type="submit" className={panel.submit} disabled={pending}>
+                <span>Ask</span>
+                <span aria-hidden className={panel.arrow}>
+                  →
+                </span>
               </button>
             </div>
+            <p className={panel.note}>
+              Answers come from this site’s content only. Questions are sent to Google’s Gemini to answer, and this site doesn’t
+              keep them.
+            </p>
           </form>
-
-          <p className={styles.note}>
-            Answers come from this site’s content only. Questions are sent to Google’s Gemini to answer, and this site doesn’t
-            keep them.
-          </p>
         </div>
       </dialog>
     </>

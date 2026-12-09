@@ -1,10 +1,10 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { site } from '@/data/site';
 import { checkField, MESSAGE_MAX, needs, timelines, type Field, type Need } from '@/lib/inquiry/rules';
 import { CopyEmail } from '../CopyEmail';
+import panel from '../panel/Panel.module.css';
 import { INQUIRY_OPEN_EVENT, type InquiryOpenDetail } from './open';
 import styles from './InquiryPanel.module.css';
 
@@ -167,7 +167,7 @@ export function InquiryPanel() {
   const describedBy = (field: Field, extra?: string) => [errors[field] && `inquiry-${field}-error`, extra].filter(Boolean).join(' ') || undefined;
   const error = (field: Field) =>
     errors[field] && (
-      <p id={`inquiry-${field}-error`} className={styles.error}>
+      <p id={`inquiry-${field}-error`} className={panel.error}>
         {errors[field]}
       </p>
     );
@@ -176,47 +176,53 @@ export function InquiryPanel() {
   return (
     <dialog
       ref={dialogRef}
-      className={styles.dialog}
+      className={panel.dialog}
       aria-labelledby="inquiry-title"
       onClose={() => openerRef.current?.focus()}
       onClick={(event) => event.target === dialogRef.current && dialogRef.current?.close()}
     >
-      <div className={styles.sheet}>
-        <header className={styles.head}>
-          <h2 id="inquiry-title" className={styles.title}>
+      <div className={panel.frame}>
+        <header className={panel.head}>
+          <h2 id="inquiry-title" className={panel.title}>
             Start a project
           </h2>
-          <button type="button" className={styles.close} aria-label="Close" onClick={() => dialogRef.current?.close()}>
-            <X aria-hidden size={20} />
+          <button type="button" className={panel.close} onClick={() => dialogRef.current?.close()}>
+            Close
           </button>
         </header>
 
         {!available && status.kind !== 'sent' ? (
-          <div className={styles.sent}>
+          <div className={`${panel.body} ${styles.stack}`}>
             <p>The form isn’t taking messages right now. Email James instead:</p>
             <div className={styles.fallback}>
-              <a href={fallbackHref} className={styles.mail}>
+              <a href={fallbackHref} className={panel.mail}>
                 Email James
               </a>
               <CopyEmail email={site.email} />
             </div>
           </div>
         ) : status.kind === 'sent' ? (
-          <div className={styles.sent} role="status">
+          <div className={`${panel.body} ${styles.stack}`} role="status">
             <p className={styles.sentTitle}>Sent. James will reply to {status.email}.</p>
-            <p className={styles.note}>Replies usually arrive within one business day.</p>
-            <button type="button" className={styles.submit} onClick={() => dialogRef.current?.close()}>
-              Done
+            <p className={panel.note}>Replies usually arrive within one business day.</p>
+            <button type="button" className={`${panel.submit} ${styles.send}`} onClick={() => dialogRef.current?.close()}>
+              <span>Done</span>
+              <span aria-hidden className={panel.arrow}>
+                →
+              </span>
             </button>
           </div>
         ) : (
-          <form ref={formRef} className={styles.form} onSubmit={submit} noValidate aria-busy={sending}>
-            <fieldset className={styles.field} aria-describedby={describedBy('need')} aria-invalid={errors.need ? true : undefined}>
-              <legend className={styles.label}>What do you need?</legend>
-              <div className={styles.choices}>
-                {needs.map((need) => (
-                  <label key={need.id} className={styles.choice}>
+          <form ref={formRef} className={`${panel.body} ${styles.stack}`} onSubmit={submit} noValidate aria-busy={sending}>
+            <fieldset className={panel.field} aria-describedby={describedBy('need')} aria-invalid={errors.need ? true : undefined}>
+              <legend className={`${panel.label} ${styles.legend}`}>What do you need?</legend>
+              <div className={panel.rows}>
+                {needs.map((need, i) => (
+                  <label key={need.id} className={panel.row}>
                     <input type="radio" name="need" value={need.id} checked={draft.need === need.id} disabled={sending} onChange={() => update('need', need.id)} />
+                    <span aria-hidden className={panel.number}>
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
                     <span>{need.label}</span>
                   </label>
                 ))}
@@ -224,13 +230,13 @@ export function InquiryPanel() {
               {error('need')}
             </fieldset>
 
-            <div className={styles.field}>
-              <label htmlFor="inquiry-message" className={styles.label}>
+            <div className={panel.field}>
+              <label htmlFor="inquiry-message" className={panel.label}>
                 Tell me about it
               </label>
               <textarea
                 id="inquiry-message"
-                className={styles.input}
+                className={panel.input}
                 rows={4}
                 maxLength={MESSAGE_MAX + 200}
                 value={draft.message}
@@ -242,20 +248,20 @@ export function InquiryPanel() {
                 onBlur={(event) => blur('message', event.relatedTarget)}
               />
               {draft.message.length > MESSAGE_MAX - 200 && (
-                <p className={styles.count}>
+                <p className={`${panel.label} ${styles.count}`}>
                   {draft.message.trim().length.toLocaleString('en')}/{MESSAGE_MAX.toLocaleString('en')}
                 </p>
               )}
               {error('message')}
             </div>
 
-            <div className={styles.field}>
-              <label htmlFor="inquiry-timeline" className={styles.label}>
+            <div className={panel.field}>
+              <label htmlFor="inquiry-timeline" className={panel.label}>
                 When do you need it? <span className={styles.optional}>Optional</span>
               </label>
               <select
                 id="inquiry-timeline"
-                className={styles.input}
+                className={panel.input}
                 value={draft.timeline}
                 disabled={sending}
                 aria-describedby={describedBy('timeline')}
@@ -272,13 +278,13 @@ export function InquiryPanel() {
             </div>
 
             <div className={styles.pair}>
-              <div className={styles.field}>
-                <label htmlFor="inquiry-name" className={styles.label}>
+              <div className={panel.field}>
+                <label htmlFor="inquiry-name" className={panel.label}>
                   Your name
                 </label>
                 <input
                   id="inquiry-name"
-                  className={styles.input}
+                  className={panel.input}
                   autoComplete="name"
                   value={draft.name}
                   readOnly={sending}
@@ -289,14 +295,14 @@ export function InquiryPanel() {
                 />
                 {error('name')}
               </div>
-              <div className={styles.field}>
-                <label htmlFor="inquiry-email" className={styles.label}>
+              <div className={panel.field}>
+                <label htmlFor="inquiry-email" className={panel.label}>
                   Your email
                 </label>
                 <input
                   id="inquiry-email"
                   type="email"
-                  className={styles.input}
+                  className={panel.input}
                   autoComplete="email"
                   inputMode="email"
                   value={draft.email}
@@ -318,14 +324,14 @@ export function InquiryPanel() {
 
             <div aria-live="polite">
               {status.kind === 'failed' && (
-                <div className={styles.problem}>
+                <div className={panel.problem}>
                   <p>
                     {status.limited
                       ? 'You’ve sent a few already. Try again later, or email James directly.'
                       : 'That didn’t send. Your message is still here.'}
                   </p>
                   <div className={styles.fallback}>
-                    <a href={fallbackHref} className={styles.mail}>
+                    <a href={fallbackHref} className={panel.mail}>
                       Email it instead
                     </a>
                     <CopyEmail email={site.email} />
@@ -335,10 +341,13 @@ export function InquiryPanel() {
             </div>
 
             <div className={styles.foot}>
-              <button type="submit" className={styles.submit} disabled={sending} aria-disabled={sending}>
-                {sending ? 'Sending…' : 'Send to James'}
+              <button type="submit" className={`${panel.submit} ${styles.send}`} disabled={sending} aria-disabled={sending}>
+                <span>{sending ? 'Sending…' : 'Send to James'}</span>
+                <span aria-hidden className={panel.arrow}>
+                  →
+                </span>
               </button>
-              <p className={styles.note}>
+              <p className={panel.note}>
                 James replies within one business day.
                 <br />
                 Your message is emailed to James; this site doesn’t store it.

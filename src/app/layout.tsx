@@ -6,9 +6,10 @@ import { services } from '@/data/services';
 import { site } from '@/data/site';
 import { getBaseUrl } from '@/lib/seo';
 import './globals.css';
-// Every page's header uses the capsule button, and the 404 route only receives the root layout's
-// stylesheet, so the button styles ship with the layout.
+// The 404 route only receives the root layout's stylesheet, so the styles its page and the bar's
+// dialogs need ship with the layout: the capsule button and the shared side panel.
 import '@/components/ButtonLink.module.css';
+import '@/components/panel/Panel.module.css';
 import '@/components/ask/AskPanel.module.css';
 import { InquiryPanel } from '@/components/inquiry/InquiryPanel';
 

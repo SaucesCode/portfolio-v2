@@ -1,0 +1,340 @@
+/*
+ * The side panel the site's two dialogs share (Ask and Start a project): full height from the right
+ * edge, full screen on phones, in the page's current colours — the active line's on the homepage
+ * (--line-bg and --line-ink, which ActiveLine sets on the root), the site's own elsewhere. Square,
+ * ruled and lettered like the index: wide capitals for the title, mono for labels and buttons.
+ */
+.dialog {
+  --panel-bg: var(--line-bg, var(--wall));
+  --panel-ink: var(--line-ink, var(--ink));
+  --panel-pad: clamp(1.25rem, 3vw, 2.5rem);
+
+  width: min(38rem, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel-bg);
+  color: var(--panel-ink);
+  opacity: 0;
+  transform: translateX(2rem);
+  transition:
+    opacity 300ms var(--ease-in),
+    transform 300ms var(--ease-in),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+.dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+.dialog::backdrop {
+  background: rgb(20 22 25 / 0.55);
+}
+
+.frame {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem var(--panel-pad) clamp(1rem, 3vh, 1.75rem);
+}
+
+.title {
+  margin-top: clamp(1.5rem, 5vh, 3rem);
+  font-family: var(--font-sans);
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3.25rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.label,
+.close,
+.submit {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.close {
+  flex: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.close:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* The scrolling part under the title; each dialog lays out its own content inside it. */
+.body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem var(--panel-pad) var(--panel-pad);
+}
+
+.field {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Fields are drawn as rules, like the lines under the index's labels. */
+.input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 1.5px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.input::placeholder {
+  color: currentColor;
+  opacity: 0.6;
+}
+
+textarea.input {
+  min-height: 6.5rem;
+  resize: vertical;
+}
+
+/* The select draws its own chevron in the ink, from two gradients, so it follows the palette. */
+select.input {
+  appearance: none;
+  padding-right: 2rem;
+  background-color: var(--panel-bg);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 0.85rem) 55%,
+    calc(100% - 0.5rem) 55%;
+  background-repeat: no-repeat;
+  background-size: 0.35rem 0.35rem;
+  cursor: pointer;
+}
+
+.input[aria-invalid='true'] {
+  border-bottom-width: 2px;
+  border-bottom-style: dashed;
+}
+
+.input:disabled,
+.input:read-only:not(select) {
+  cursor: progress;
+}
+
+/* An error sits under its field, marked with a square so it never relies on colour alone. */
+.error {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.error::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.35em;
+  background: currentColor;
+}
+
+/* Rows: the index's list, ruled, each a full-width target; the chosen row is filled in the ink. */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1.5px solid currentColor;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-stretch: 112%;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+
+.row:hover {
+  background: color-mix(in srgb, var(--panel-ink) 8%, transparent);
+}
+
+.row:has(input:checked) {
+  background: var(--panel-ink);
+  color: var(--panel-bg);
+}
+
+.row input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.row:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.number {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-stretch: 100%;
+}
+
+.arrow {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+.row:hover .arrow,
+.submit:hover .arrow {
+  transform: translateX(0.25rem);
+}
+
+/* The one action of each panel: a solid block in the ink. */
+.submit {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel-ink);
+  color: var(--panel-bg);
+  cursor: pointer;
+}
+
+.submit:active {
+  transform: translateY(1px);
+}
+
+.submit:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.note {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.problem {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid currentColor;
+  line-height: 1.5;
+}
+
+.mail {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.close:focus-visible,
+.submit:focus-visible,
+.mail:focus-visible,
+.row:focus-visible,
+.row:has(input:focus-visible),
+.input:focus-visible {
+  outline: 2px solid var(--panel-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 39.99rem) {
+  .dialog {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog[open] {
+    transform: none;
+  }
+
+  .row,
+  .arrow {
+    transition: none;
+  }
+
+  @starting-style {
+    .dialog[open] {
+      transform: none;
+    }
+  }
+}

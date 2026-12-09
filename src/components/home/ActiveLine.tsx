@@ -130,6 +130,22 @@ export function ActiveLineProvider({ children, faces, nav }: { children: ReactNo
     main.querySelector(`[data-line="${line.key}"]`)?.setAttribute('data-active', '');
   }, [line.key]);
 
+  // The site's dialogs open in the top layer, away from the main element, so the line's colours are
+  // also set on the root for them to wear; leaving the homepage takes them away again.
+  useEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty('--line-bg', line.palette.bg);
+    root.setProperty('--line-ink', line.palette.ink);
+  }, [line.palette]);
+
+  useEffect(
+    () => () => {
+      document.documentElement.style.removeProperty('--line-bg');
+      document.documentElement.style.removeProperty('--line-ink');
+    },
+    [],
+  );
+
   const value = useMemo<Value>(
     () => ({ line, indexPalette: index.line.palette, indexOpen: index.open, turned, setTurned, contactFocus, setContactFocus, faces, publishIndex }),
     [line, index.line.palette, index.open, turned, setTurned, contactFocus, faces, publishIndex],
