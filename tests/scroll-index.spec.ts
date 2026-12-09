@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { projects } from '../src/data/projects';
 import { services } from '../src/data/services';
 import { phases } from '../src/data/terms';
+import { site } from '../src/data/site';
+import { needs } from '../src/lib/inquiry/rules';
 import { closingPalette, processPalettes } from '../src/lib/scroll-index/lines';
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
@@ -214,6 +216,81 @@ test('About shows the GitHub graph in the closing palette', async ({ page }) => 
   expect(await face.locator('rect').count()).toBeGreaterThan(300);
   await expect(face.locator('[data-github-total]')).toHaveText(/^\d[\d,]* contributions in the last year$/);
   await expect(face.getByRole('link', { name: 'github.com/SaucesCode' })).toHaveAttribute('href', 'https://github.com/SaucesCode');
+});
+
+test.describe('Contact: the first question', () => {
+  const face = (page: Page) => page.locator('[data-slab] [data-face][data-visible]');
+  const dialog = (page: Page) => page.getByRole('dialog', { name: 'Start a project' });
+  const radio = (page: Page, id: string) => page.locator(`input[name="need"][value="${id}"]`);
+
+  test('the contact line turns the slab to the first question', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'On phones the card steps aside at Contact.');
+    await page.goto('/');
+    await atBand(page, 'contact');
+    await expect(page.locator('main')).toHaveCSS('background-color', rgb(closingPalette.bg));
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'contact');
+    await expect(face(page)).toContainText('What do you need?');
+    for (const need of needs) await expect(face(page).locator('button', { hasText: need.label })).toBeVisible();
+  });
+
+  test('choosing a need on the slab opens the form with it chosen', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'On phones the choices are inline.');
+    await page.goto('/');
+    await atBand(page, 'contact');
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'contact');
+    await face(page).locator('button', { hasText: 'A WordPress site' }).click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(radio(page, 'wordpress')).toBeChecked();
+    await expect(page.locator('#inquiry-message')).toBeFocused();
+  });
+
+  test('an earlier choice in the draft is not overwritten', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'On phones the choices are inline.');
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Start a project', exact: true }).click();
+    await dialog(page).getByRole('radio', { name: 'A website or landing page' }).check();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toBeHidden();
+    await atBand(page, 'contact');
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'contact');
+    await face(page).locator('button', { hasText: 'A WordPress site' }).click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(radio(page, 'website')).toBeChecked();
+  });
+
+  test('the choices sit in the keyboard order with the contact copy, and the slab shows the focused one', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The slab mirrors focus on desktop.');
+    await page.goto('/');
+    await page.locator('#contact').getByRole('link', { name: site.email }).focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('group', { name: 'What do you need?' }).getByRole('button', { name: needs.at(-1)!.label })).toBeFocused();
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'contact');
+    await expect(face(page).locator('button[data-focused]')).toHaveText(needs.at(-1)!.label);
+    await page.keyboard.press('Enter');
+    await expect(dialog(page)).toBeVisible();
+    await expect(radio(page, needs.at(-1)!.id)).toBeChecked();
+  });
+
+  test('on phones the card steps aside at Contact and the choices are inline', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Phones only.');
+    await page.goto('/');
+    await atBand(page, 'contact');
+    await expect(page.locator('[data-stage-layer]')).toHaveCSS('opacity', '0');
+    const group = page.getByRole('group', { name: 'What do you need?' });
+    await expect(group).toBeVisible();
+    await group.getByRole('button', { name: 'A WordPress site' }).tap();
+    await expect(dialog(page)).toBeVisible();
+    await expect(radio(page, 'wordpress')).toBeChecked();
+  });
+
+  test('flinging to the end lands on Contact', async ({ page }) => {
+    await page.goto('/');
+    await atBand(page, 'service:applications');
+    await page.keyboard.press('End');
+    await page.waitForTimeout(1500);
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'contact');
+    await expect(page.locator('main')).toHaveCSS('background-color', rgb(closingPalette.bg));
+  });
 });
 
 test.describe('Without JavaScript', () => {

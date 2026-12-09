@@ -88,6 +88,8 @@ interface Props {
   morphFor?: (slug: string) => string | undefined;
   /** While a project is open the slab is grown, and the caption and turn-over step back and cannot be reached. */
   quiet?: boolean;
+  /** The slab stops floating and faces the screen squarely, for a face that is read and clicked. */
+  still?: boolean;
 }
 
 /**
@@ -95,14 +97,14 @@ interface Props {
  * slab turns half a revolution to it; targets that arrive mid-turn wait, and only the latest is
  * shown when the turn lands. With reduced motion the faces cross-fade instead.
  */
-export function Slab({ target, preload, className, children, turn, morphFor, quiet }: Props) {
+export function Slab({ target, preload, className, children, turn, morphFor, quiet, still }: Props) {
   const [sides, setSides] = useState<Record<Side, SlabTarget>>({ front: target, back: target });
   const [visible, setVisible] = useState<Side>('front');
   const spinRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
   const run = useRef({ sides, visible: 'front' as Side, angle: 0, busy: false, latest: target });
 
-  useEffect(() => startTilt(tiltRef.current!), []);
+  useEffect(() => (still ? undefined : startTilt(tiltRef.current!)), [still]);
 
   const advance = useCallback(async () => {
     const state = run.current;
@@ -136,7 +138,7 @@ export function Slab({ target, preload, className, children, turn, morphFor, qui
   const morph = morphFor?.(sides[visible].slug);
 
   return (
-    <div className={cn(styles.slab, className)} data-slab data-shown={sides[visible].slug} data-morph={morph}>
+    <div className={cn(styles.slab, still && styles.still, className)} data-slab data-shown={sides[visible].slug} data-morph={morph}>
       <Morph name={morph}>
         <div className={styles.stage} data-stage>
           <div ref={tiltRef} className={styles.tilt} data-tilt>

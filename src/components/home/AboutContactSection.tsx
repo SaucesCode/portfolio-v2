@@ -1,9 +1,9 @@
 import { inquiryHref, site } from '@/data/site';
-import { ButtonLink } from '../ButtonLink';
 import { CopyEmail } from '../CopyEmail';
 import { ExternalLink } from '../ExternalLink';
+import { ContactChoices } from './ContactChoices';
 import lines from './Lines.module.css';
-import { Section, sectionHeading } from './Section';
+import { Section } from './Section';
 
 /**
  * The closing stretch, always dark: About is a line (the slab shows the last year on GitHub), then
@@ -36,30 +36,31 @@ export function AboutContactSection() {
           </div>
         </section>
 
-        <div>
-          <h2 id="contact-title" className={sectionHeading}>
+        <div data-line="contact" className={lines.line}>
+          <h2 id="contact-title" data-line-name data-text="Have something to build?" className={lines.name}>
             Have something to build?
           </h2>
-          <p className="mt-6 max-w-[42ch] text-lg leading-relaxed">
-            Tell me what you need: a web application, a system for your team, a WordPress site or a redesign. A few
-            sentences is enough to start.
-          </p>
-          <ButtonLink href={inquiryHref} icon="mail" className="mt-7" inquiry>
-            Start a project
-          </ButtonLink>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 [--copy-bg:var(--chalk)] [--copy-fg:var(--ink)]">
-            <a
-              href={inquiryHref}
-              className="inline-flex min-h-11 items-center font-medium break-all underline decoration-1 underline-offset-4 decoration-[color-mix(in_srgb,currentColor_35%,transparent)] transition-colors duration-[var(--dur-micro)] hover:decoration-current sm:break-normal"
-            >
-              {site.email}
-            </a>
-            <CopyEmail email={site.email} />
+          <div data-line-details className={lines.details}>
+            <p className="max-w-[42ch] text-lg leading-relaxed">
+              Tell me what you need: a web application, a system for your team, a WordPress site or a redesign. A few
+              sentences is enough to start.
+            </p>
+            <ContactChoices />
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 [--copy-bg:var(--chalk)] [--copy-fg:var(--ink)]">
+              <a
+                href={inquiryHref}
+                className="inline-flex min-h-11 items-center font-medium break-all underline decoration-1 underline-offset-4 decoration-[color-mix(in_srgb,currentColor_35%,transparent)] transition-colors duration-[var(--dur-micro)] hover:decoration-current sm:break-normal"
+              >
+                {site.email}
+              </a>
+              <CopyEmail email={site.email} />
+            </div>
           </div>
         </div>
       </div>
 
-      <footer className="mt-16 flex flex-col gap-4 border-t border-rule pt-6 text-[0.9375rem] sm:flex-row sm:items-center sm:justify-between">
+      {/* The colophon reads as part of Contact: landing at the very end keeps Contact the line. */}
+      <footer data-line-lead="contact" className="mt-16 flex flex-col gap-4 border-t border-rule pt-6 text-[0.9375rem] sm:flex-row sm:items-center sm:justify-between">
         <p className="flex flex-wrap gap-x-6">
           <ExternalLink href={site.linkedin}>LinkedIn</ExternalLink>
           <ExternalLink href={site.github}>GitHub ({site.githubHandle})</ExternalLink>

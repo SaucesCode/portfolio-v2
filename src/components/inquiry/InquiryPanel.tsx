@@ -3,7 +3,7 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { site } from '@/data/site';
-import { checkField, MESSAGE_MAX, needs, timelines, type Field } from '@/lib/inquiry/rules';
+import { checkField, MESSAGE_MAX, needs, timelines, type Field, type Need } from '@/lib/inquiry/rules';
 import { CopyEmail } from '../CopyEmail';
 import { INQUIRY_OPEN_EVENT, type InquiryOpenDetail } from './open';
 import styles from './InquiryPanel.module.css';
@@ -66,13 +66,15 @@ export function InquiryPanel() {
     target?.focus();
   };
 
-  const open = useCallback((opening?: string) => {
+  const open = useCallback((opening?: string, need?: Need) => {
     const dialog = dialogRef.current;
     if (!dialog || dialog.open) return;
     const saved = loadDraft();
     setDraft((current) => {
       const base = saved?.draft ?? (hasText(current) ? current : empty);
-      return !base.message.trim() && opening ? { ...base, message: opening } : base;
+      const started = !base.message.trim() && opening ? { ...base, message: opening } : base;
+      // A choice already in the draft is the visitor's; a need chosen on the way in never replaces it.
+      return need && !started.need ? { ...started, need } : started;
     });
     setStatus((current) => (current.kind === 'sent' ? { kind: 'editing' } : current));
     if (saved?.startedAt) startedAt.current = saved.startedAt;
@@ -85,7 +87,8 @@ export function InquiryPanel() {
     if (!key.current) key.current = crypto.randomUUID();
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
-    requestAnimationFrame(() => focusField('need'));
+    // With the first question answered on the way in, the visitor starts at the next one.
+    requestAnimationFrame(() => focusField(need ? 'message' : 'need'));
   }, []);
 
   useEffect(() => {
@@ -97,7 +100,10 @@ export function InquiryPanel() {
       link.focus();
       open(link.dataset.inquiry || undefined);
     };
-    const onOpen = (event: Event) => open((event as CustomEvent<InquiryOpenDetail>).detail?.opening);
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<InquiryOpenDetail>).detail;
+      open(detail?.opening, detail?.need);
+    };
     document.addEventListener('click', onClick, true);
     window.addEventListener(INQUIRY_OPEN_EVENT, onOpen);
     return () => {

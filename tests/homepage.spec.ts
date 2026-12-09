@@ -39,7 +39,7 @@ test.describe('Identity and SEO', () => {
     await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', site.name);
 
     const mailtos = await page.locator('a[href^="mailto:"]').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
-    expect(mailtos.length).toBeGreaterThanOrEqual(3);
+    expect(mailtos.length).toBeGreaterThanOrEqual(2);
     for (const href of mailtos) expect(href).toMatch(new RegExp(`^mailto:${site.email}`));
     await expect(page.getByRole('link', { name: site.email })).toBeVisible();
 
@@ -187,7 +187,9 @@ test.describe('Homepage structure', () => {
     await expect(about.getByText('I like building software that’s actually useful to someone.', { exact: false })).toBeVisible();
     await expect(about.getByText(site.availability)).toBeVisible();
 
-    await page.locator('#contact').getByRole('link', { name: 'Start a project' }).click();
+    const first = page.locator('#contact').getByRole('group', { name: 'What do you need?' }).getByRole('button').first();
+    await first.focus();
+    await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Start a project' })).toBeVisible();
   });
 
@@ -206,8 +208,7 @@ test.describe('Homepage structure', () => {
         // The line names fill through a layer of their own; their colours are checked with the palettes.
         const texts = [
           contact.querySelector('[data-section-label]')!,
-          document.getElementById('contact-title')!,
-          ...contact.querySelectorAll('#about [data-line-details] p'),
+          ...contact.querySelectorAll('[data-line-details] > p'),
           contact.querySelector('footer p:last-child')!,
         ];
         return {

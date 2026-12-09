@@ -8,6 +8,7 @@ import { useIdleMount } from '../live/useIdleMount';
 import { backFace, frontFace, metaOf, morphFor, warmFaces } from '../index/faces';
 import { Slab, SlabWarmup, type DrawnFace, type SlabTarget } from '../index/Slab';
 import { useActiveLine } from './ActiveLine';
+import { ContactChoices } from './ContactChoices';
 import styles from './HomeStage.module.css';
 
 const projectBySlug = (slug: string) => projects.find((p) => p.slug === slug)!;
@@ -49,7 +50,7 @@ function shownFor(line: Line, turned: boolean, github: DrawnFace): Shown {
       return { target: { key: line.key, slug: line.key, order: line.order, face: { node: <StepFace index={face.index} />, label } }, caption: '' };
     }
     case 'contact':
-      throw new Error(`The ${face.kind} face is drawn in a later task`);
+      return { target: { key: line.key, slug: line.key, order: line.order, face: { node: <ContactChoices mirror />, label: 'What do you need?' } }, caption: '' };
   }
 }
 
@@ -70,15 +71,18 @@ export function HomeStage() {
   const { line, indexOpen, turned, setTurned, faces } = useActiveLine();
   const warm = useIdleMount();
   const shown = shownFor(line, turned, faces.github);
+  // The first question is read and clicked, so the slab holds still and square to the screen there.
+  const atContact = line.face.kind === 'contact';
 
   return (
-    <div className={styles.layer} data-stage-layer>
+    <div className={styles.layer} data-stage-layer data-at-contact={atContact || undefined}>
       <Slab
         className={styles.slab}
         target={shown.target}
         preload={line.key === `project:${projects[0].slug}`}
         morphFor={morphFor}
         quiet={indexOpen}
+        still={atContact}
         turn={shown.turnLabel ? { label: shown.turnLabel, pressed: turned, onTurn: () => setTurned(!turned) } : undefined}
       >
         {/* Where the list has no room beside the names, the active project's label rides under the slab. */}

@@ -21,6 +21,18 @@
   transform: rotateX(5deg) rotateY(-14deg);
 }
 
+/* Held still and square to the screen, eased out of its resting turn. */
+.still .tilt {
+  transform: none;
+  transition: transform 300ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .still .tilt {
+    transition: none;
+  }
+}
+
 .face {
   position: absolute;
   inset: 0;

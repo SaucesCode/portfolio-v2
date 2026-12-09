@@ -156,7 +156,7 @@ test.describe('Inquiry endpoint', () => {
 test.describe('Project form', () => {
   const message = 'We run two bakeries and need one place for orders and stock.';
   const openForm = async (page: import('@playwright/test').Page) => {
-    await page.getByRole('main').getByRole('link', { name: 'Start a project' }).first().click();
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Start a project', exact: true }).click();
     const form = page.getByRole('dialog', { name: 'Start a project' });
     await expect(form).toBeVisible();
     return form;
@@ -301,7 +301,7 @@ test.describe('Project form', () => {
 
   test('Esc closes the form and focus returns to the button that opened it', async ({ page }) => {
     await page.goto('/');
-    const opener = page.getByRole('main').getByRole('link', { name: 'Start a project' }).first();
+    const opener = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Start a project', exact: true });
     await opener.click();
     await expect(page.getByRole('dialog', { name: 'Start a project' })).toBeVisible();
     await page.keyboard.press('Escape');
