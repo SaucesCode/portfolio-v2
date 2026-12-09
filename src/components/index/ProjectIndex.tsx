@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { projects } from '@/data/projects';
 import { activeAfterFilter, dialCounts, sideOf, visibleProjects, type DialFilter } from '@/lib/project-index';
@@ -16,12 +16,39 @@ import styles from './ProjectIndex.module.css';
 const counts = dialCounts(projects);
 const phoneQuery = '(max-width: 819.98px)';
 
+/** The project a visitor left the index for, so coming back to the homepage returns to it. */
+const LEFT_KEY = 'index:left';
+
+/** Storage can be blocked by privacy settings; the index then simply starts at the first project. */
+function remember(slug: string) {
+  try {
+    sessionStorage.setItem(LEFT_KEY, slug);
+  } catch {
+    // Nothing to keep; see above.
+  }
+}
+
+function recall(): string | null {
+  try {
+    const slug = sessionStorage.getItem(LEFT_KEY);
+    return projects.some((p) => p.slug === slug) ? slug : null;
+  } catch {
+    return null;
+  }
+}
+
+const noSubscription = () => () => {};
+
 /**
  * The homepage's first screen: every project's name, set very large. The active one is filled,
  * the page takes its colours, and the slab (in the page's layer) shows its screens. The dial narrows the list.
  */
 export function ProjectIndex() {
-  const [activeSlug, setActiveSlug] = useState(projects[0].slug);
+  // The server and the first paint start at the first project; in the browser the index starts at the
+  // project the visitor last left it for in this tab, until they point at another.
+  const left = useSyncExternalStore(noSubscription, recall, () => null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const activeSlug = chosen ?? left ?? projects[0].slug;
   const [filter, setFilter] = useState<DialFilter>('all');
   // The dial answers at once; the list follows when its rows have moved out of the way.
   const [dialFilter, setDialFilter] = useState<DialFilter>('all');
@@ -39,7 +66,7 @@ export function ProjectIndex() {
   const active = projects.find((p) => p.slug === activeSlug)!;
   const visible = new Set(visibleProjects(projects, filter).map((p) => p.slug));
 
-  const activate = (slug: string) => setActiveSlug(slug);
+  const activate = (slug: string) => setChosen(slug);
 
   const changeFilter = async (next: DialFilter) => {
     setDialFilter(next);
@@ -55,7 +82,7 @@ export function ProjectIndex() {
       await reorderRows(list, leaving, () =>
         flushSync(() => {
           setFilter(target);
-          setActiveSlug((current) => activeAfterFilter(projects, target, current));
+          setChosen((current) => activeAfterFilter(projects, target, current ?? recall() ?? projects[0].slug));
         }),
       );
       run.listed = target;
@@ -149,6 +176,11 @@ export function ProjectIndex() {
     openProject(candidates[(at + 1) % candidates.length].slug);
   };
 
+  const rememberLeaving = (event: MouseEvent<HTMLUListElement>) => {
+    const slug = (event.target as Element).closest<HTMLElement>('li[data-slug]')?.dataset.slug;
+    if (slug && (event.target as Element).closest('a') && projects.find((p) => p.slug === slug)?.caseStudy) remember(slug);
+  };
+
   // Opening runs before the panel is first painted, so its parts never flash in and then hide.
   useLayoutEffect(() => {
     const previous = opened.current.slug;
@@ -201,7 +233,7 @@ export function ProjectIndex() {
         James Patrick De Mesa, full-stack software engineer. Systems your business runs on; websites it’s found by.
       </h1>
 
-      <ul ref={listRef} aria-label="Projects" className={styles.list} onKeyDown={onListKey} inert={openSlug !== null}>
+      <ul ref={listRef} aria-label="Projects" className={styles.list} onKeyDown={onListKey} onClick={rememberLeaving} inert={openSlug !== null}>
         {projects.map((project, i) => {
           const current = project.slug === activeSlug;
           const shared = {

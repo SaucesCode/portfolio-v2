@@ -109,6 +109,22 @@ const github = (repo: string): ProjectLink => ({ href: `https://github.com/Sauce
 
 export const projects: Project[] = [
   {
+    slug: 'sentinel-fs',
+    index: { bg: '#111214', ink: '#eceef2' },
+    title: 'SentinelFS',
+    category: 'software',
+    medium: 'Windows desktop app',
+    year: 2026,
+    classification: 'personal',
+    provenance: 'Personal project, released on GitHub',
+    summary:
+      'An offline Windows file organizer that sorts downloads by the site they came from, steps around coding projects and portable apps, and undoes any move in one click.',
+    note: 'The screens show the app sorting a folder of demonstration files.',
+    links: [{ href: 'https://github.com/SaucesCode/sentinel-organizer/releases/latest', label: 'Download for Windows' }, github('sentinel-organizer')],
+    poster: desktopPoster('sentinel-fs'),
+    slabBack: { src: '/work/sentinel-fs/slab-back.jpg', width: 1440, height: 900 },
+  },
+  {
     slug: 'rowszeins-delight',
     index: { bg: '#f3d9de', ink: '#3a1420' },
     slabBack: rowszeinScreen('record-sale'),

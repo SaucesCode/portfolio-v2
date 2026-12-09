@@ -23,8 +23,23 @@ test.describe('Project index without JavaScript', () => {
       if (project.caseStudy) await expect(name(page, project.title)).toHaveAttribute('href', project.caseStudy);
       else await expect(name(page, project.title)).toHaveAttribute('href', `/work#work-${project.slug}`);
     }
-    await expect(shownImage(page)).toHaveAttribute('src', /rowszeins-delight/);
+    await expect(shownImage(page)).toHaveAttribute('src', /sentinel-fs/);
   });
+});
+
+test('the index opens on SentinelFS in its own dark theme, with its release one click away', async ({ page, request }) => {
+  const sentinel = byslug('sentinel-fs');
+  expect(projects[0], 'SentinelFS leads the list').toBe(sentinel);
+  expect(sentinel.index).toEqual({ bg: '#111214', ink: '#eceef2' });
+  expect(sentinel.links.map((link) => link.href)).toEqual([
+    'https://github.com/SaucesCode/sentinel-organizer/releases/latest',
+    'https://github.com/SaucesCode/sentinel-organizer',
+  ]);
+  for (const shot of [sentinel.poster, sentinel.slabBack!]) expect((await request.get(shot.src)).ok(), shot.src).toBe(true);
+  await page.goto('/');
+  const first = index(page).getByRole('list', { name: 'Projects' }).getByRole('listitem').first();
+  await expect(first.getByRole('link', { name: 'SentinelFS', exact: true })).toBeVisible();
+  await expect(page.locator('main')).toHaveCSS('background-color', rgb('#111214'));
 });
 
 test.describe('Project index', () => {
@@ -54,9 +69,10 @@ test.describe('Project index', () => {
   test('the dial counts, filters, and hands the active project to the first visible one', async ({ page }) => {
     await page.goto('/');
     const dial = page.getByRole('radiogroup', { name: 'Show systems, everything, or websites' });
-    await expect(dial.getByRole('radio', { name: /SYSTEMS/ })).toContainText('5');
-    await expect(dial.getByRole('radio', { name: /ALL/ })).toContainText('10');
-    await expect(dial.getByRole('radio', { name: /WEBSITES/ })).toContainText('5');
+    const websites = projects.filter((p) => p.category === 'web').length;
+    await expect(dial.getByRole('radio', { name: /SYSTEMS/ })).toContainText(String(projects.length - websites));
+    await expect(dial.getByRole('radio', { name: /ALL/ })).toContainText(String(projects.length));
+    await expect(dial.getByRole('radio', { name: /WEBSITES/ })).toContainText(String(websites));
     await expect(dial.getByRole('radio', { name: /ALL/ })).toHaveAttribute('aria-checked', 'true');
 
     await dial.getByRole('radio', { name: /WEBSITES/ }).click();
@@ -66,7 +82,7 @@ test.describe('Project index', () => {
       if (project.category === 'web') await expect(row).toBeVisible();
       else await expect(row).toBeHidden();
     }
-    await expect(index(page)).toHaveAttribute('data-active', 'thread-and-form');
+    await expect(index(page)).toHaveAttribute('data-active', projects.find((p) => p.category === 'web')!.slug);
     await expect(index(page)).toHaveAttribute('data-filter', 'web');
 
     await dial.getByRole('radio', { name: /WEBSITES/ }).focus();
@@ -74,7 +90,7 @@ test.describe('Project index', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(dial.getByRole('radio', { name: /SYSTEMS/ })).toHaveAttribute('aria-checked', 'true');
     await expect(dial.getByRole('radio', { name: /SYSTEMS/ })).toBeFocused();
-    await expect(index(page)).toHaveAttribute('data-active', 'rowszeins-delight');
+    await expect(index(page)).toHaveAttribute('data-active', projects.find((p) => p.category !== 'web')!.slug);
   });
 
   test('dragging the needle past a stop selects it', async ({ page, isMobile }) => {
@@ -155,13 +171,13 @@ test.describe('Project index', () => {
   test('the navigation takes the active line ink, below the index too', async ({ page }) => {
     await page.goto('/');
     const start = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Start a project' });
-    await expect(start).toHaveCSS('color', rgb(byslug('rowszeins-delight').index.ink));
+    await expect(start).toHaveCSS('color', rgb(projects[0].index.ink));
     await page.locator('[data-line="service:wordpress"] [data-line-name]').evaluate((el) => {
       const r = el.getBoundingClientRect();
       scrollBy({ top: r.top + r.height / 2 - innerHeight * (matchMedia('(max-width: 819.98px)').matches ? 0.62 : 0.5), behavior: 'instant' });
     });
     await expect(start).toHaveCSS('color', rgb(byslug('kinetix-athletics').index.ink));
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await expect(start).toHaveCSS('color', rgb(byslug('rowszeins-delight').index.ink));
+    await expect(start).toHaveCSS('color', rgb(projects[0].index.ink));
   });
 });

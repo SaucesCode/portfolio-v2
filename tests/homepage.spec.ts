@@ -116,7 +116,7 @@ test.describe('Homepage structure', () => {
     const graph = blocks.flatMap((b) => b['@graph'] ?? []);
     expect(graph.some((node) => node['@type'] === 'ProfilePage')).toBe(true);
     const list = graph.find((node) => node['@type'] === 'ItemList');
-    expect(list.itemListElement).toHaveLength(10);
+    expect(list.itemListElement).toHaveLength(projects.length);
   });
 
   test('the steps show the payments where they fall, without prices', async ({ page }) => {

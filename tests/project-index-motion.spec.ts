@@ -30,6 +30,7 @@ test.describe('Project index motion', () => {
 
   test('a slab with a second screen turns over to show it, and back', async ({ page }) => {
     await page.goto('/');
+    await row(page, 'rowszeins-delight').hover();
     const turn = page.getByRole('button', { name: 'Turn over: another screen from Rowszein’s Delight' });
     await turn.click();
     await expect(shownImage(page)).toHaveAttribute('src', /record-sale/);

@@ -222,6 +222,9 @@ test.describe('Case studies: navigation', () => {
     await page.goto('/');
     const link = page.locator(`#index a[href="${caseStudies[0].caseStudy}"]`);
     await link.scrollIntoViewIfNeeded();
+    // A visitor points at the name first; the frame that travels is the one the slab is showing.
+    await link.hover();
+    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', caseStudies[0].slug);
     await recordViewTransitions(page);
     await link.click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
