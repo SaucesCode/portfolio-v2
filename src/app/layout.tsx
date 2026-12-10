@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { Archivo, IBM_Plex_Mono, Newsreader, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
 import { InstantHistoryScroll } from '@/components/InstantHistoryScroll';
 import { services } from '@/data/services';
+import { profile } from '@/data/profile';
 import { site } from '@/data/site';
 import { getBaseUrl } from '@/lib/seo';
 import './globals.css';
@@ -60,7 +61,7 @@ const playfairLive = Playfair_Display({
 const baseUrl = getBaseUrl();
 const title = `${site.name}, full-stack software engineer`;
 const description =
-  'James Patrick De Mesa is a full-stack software engineer building custom web applications, business systems, WordPress sites and themes, and websites. Take a guided tour of a real app and preview live sites in full.';
+  'James Patrick De Mesa is a full-stack software engineer in Lucena City, Philippines, building custom web applications, business systems, automations, WordPress sites and themes, and websites. Read how each project was built, and try the live demos.';
 
 export const viewport: Viewport = {
   themeColor: [
@@ -115,13 +116,33 @@ const personJsonLd = {
       '@type': 'Person',
       '@id': `${baseUrl}/#person`,
       name: site.name,
+      givenName: 'James Patrick',
+      familyName: 'De Mesa',
       alternateName: site.githubHandle,
       jobTitle: site.role,
       description,
       url: baseUrl,
       mainEntityOfPage: { '@id': `${baseUrl}/#profile` },
       email: `mailto:${site.email}`,
-      address: { '@type': 'PostalAddress', addressCountry: 'PH' },
+      address: { '@type': 'PostalAddress', addressLocality: 'Lucena City', addressCountry: 'PH' },
+      knowsLanguage: profile.languages,
+      alumniOf: profile.education.map((e) => ({ '@type': 'EducationalOrganization', name: e.school })),
+      hasCredential: [
+        ...profile.education.map((e) => ({
+          '@type': 'EducationalOccupationalCredential',
+          name: e.credential,
+          credentialCategory: e.credential.startsWith('Bachelor') ? 'degree' : 'certificate',
+          recognizedBy: { '@type': 'EducationalOrganization', name: e.school },
+        })),
+        ...profile.certifications.map((c) => ({
+          '@type': 'EducationalOccupationalCredential',
+          name: c.name,
+          credentialCategory: 'certificate',
+          dateCreated: c.date,
+          recognizedBy: { '@type': 'Organization', name: c.issuer },
+        })),
+      ],
+      award: profile.awards,
       sameAs: [site.github, site.linkedin],
       knowsAbout: [
         'Full-stack software engineering',
@@ -135,6 +156,10 @@ const personJsonLd = {
         'Next.js',
         'WordPress block themes',
         'Web design',
+        'React Native',
+        'Workflow automation with n8n',
+        'Role-based access control',
+        'Geospatial mapping with Leaflet',
       ],
       makesOffer: services.map((service) => ({
         '@type': 'Offer',

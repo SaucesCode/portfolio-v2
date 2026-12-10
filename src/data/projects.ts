@@ -261,7 +261,7 @@ export const projects: Project[] = [
     medium: 'Applicant management system',
     year: 2025,
     classification: 'personal',
-    provenance: 'Personal project, built with one other contributor',
+    provenance: 'BSIT capstone project, built with one other contributor',
     summary:
       'A system for a social assistance programme: online applications, approvals, payout batches, an applicant map and analytics for staff.',
     note: 'Staff tools sit behind a login; the public site is shown.',

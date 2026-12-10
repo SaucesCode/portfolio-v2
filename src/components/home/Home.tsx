@@ -10,6 +10,7 @@ import { SiteNav } from '@/components/nav/SiteNav';
 import { SkipLink } from '@/components/SkipLink';
 import { categoryLabels, projects } from '@/data/projects';
 import { site } from '@/data/site';
+import { terms } from '@/data/terms';
 import { getContributions, type Contributions } from '@/lib/github/contributions';
 import { jsonLdScript } from '@/lib/case-study';
 import { getBaseUrl } from '@/lib/seo';
@@ -52,6 +53,17 @@ const homeJsonLd = {
       inLanguage: 'en',
     },
     workList,
+    {
+      '@type': 'FAQPage',
+      '@id': `${baseUrl}/#faq`,
+      url: `${baseUrl}/#process`,
+      inLanguage: 'en',
+      mainEntity: terms.map((term) => ({
+        '@type': 'Question',
+        name: term.question,
+        acceptedAnswer: { '@type': 'Answer', text: term.body },
+      })),
+    },
   ],
 };
 

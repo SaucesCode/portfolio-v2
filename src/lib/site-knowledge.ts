@@ -1,6 +1,7 @@
 import { categoryLabels, caseStudies, getProject, projects, type Project } from '@/data/projects';
 import { services } from '@/data/services';
 import { site } from '@/data/site';
+import { profile } from '@/data/profile';
 import { phases, terms } from '@/data/terms';
 
 /**
@@ -22,15 +23,47 @@ export function siteKnowledge(baseUrl: string): string {
 
   return `# ${site.name}
 
-> ${site.name} is a ${site.role.toLowerCase()} based in the ${site.country}, designing and building custom web applications, business systems, APIs and databases, WordPress sites and themes, and websites, from data model to interface.
+> ${site.name} is a ${site.role.toLowerCase()} based in ${profile.location}, designing and building custom web applications, business systems, APIs and databases, WordPress sites and themes, and websites, from data model to interface.
 
 ${site.availability}
 
-Tools James works with across his projects (no single project uses all of them): Django and Node.js on the server, PostgreSQL for data, React and Next.js for interfaces, and PHP for WordPress block themes. Each case study below lists what that project is built with. The source code for each project is public on GitHub as ${site.githubHandle}. Each project below states where it comes from, such as a personal project or a concept build for a fictional brand.
+Every case study in full, chapter by chapter: ${baseUrl}/llms-full.txt
+
+Tools James works with across his projects (no single project uses all of them): Django and Node.js on the server, PostgreSQL for data, React and Next.js for interfaces, and PHP for WordPress block themes. Each case study below lists what that project is built with. The source code for each project is public on GitHub as ${site.githubHandle}. Each project below states where it comes from, such as a personal project, a concept build for a fictional brand, or his capstone.
 
 ## About James
 
 ${site.about}
+
+In his words: ${profile.statement}
+
+${profile.experience}
+
+${profile.clients}
+
+He speaks ${profile.languages.join(' and ')}.
+
+### How he works
+
+${profile.approach.map((line) => `- ${line}`).join('\n')}
+
+### Education
+
+${profile.education.map((e) => `- ${e.credential}, ${e.school} (${e.years}), ${e.result}.`).join('\n')}
+
+### Work
+
+${profile.work.map((line) => `- ${line}`).join('\n')}
+
+### Awards and certifications
+
+${[...profile.awards, ...profile.certifications.map((c) => `${c.name}, ${c.issuer} (${c.when})`)].map((line) => `- ${line}`).join('\n')}
+
+### Skills
+
+${profile.skills.map((line) => `- ${line}`).join('\n')}
+
+${profile.automation}
 
 ## Services
 

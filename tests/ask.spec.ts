@@ -50,6 +50,24 @@ test.describe('Site knowledge', () => {
     expect(text).not.toMatch(/₱s?d{3,}|US$|USD/);
   });
 
+  // Only what James approved from his CV: no phone, postcode, employer's name or unrelated jobs.
+  test('knows James’s background as he approved it, and nothing private', () => {
+    const text = siteKnowledge('https://www.saucescode.xyz');
+    for (const fact of [
+      'Lucena City, Philippines',
+      'Bachelor of Science in Information Technology, Dalubhasaan ng Lungsod ng Lucena (2022–2026), graduated',
+      'with High Honors',
+      'System Developer Intern, Lucena City LEDIPO (February–May 2026)',
+      'Excellence in Capstone Research (2026), for QuickAid',
+      'Ethical Hacker, Cisco Networking Academy (January 2025)',
+      'English and Filipino',
+      'n8n',
+      'He names no clients',
+    ])
+      expect(text, fact).toContain(fact);
+    expect(text).not.toMatch(/\+63|993|4301|CARE MBA|PICTO|Office Clerk/i);
+  });
+
   test('names the homepage sections and every project', () => {
     expect([...sectionIds]).toEqual(['work', 'services', 'process', 'about', 'contact']);
     expect(projectSlugs).toEqual(projects.map((p) => p.slug));
@@ -321,7 +339,7 @@ test.describe('Ask about my work panel', () => {
     });
     await page.goto('/work/rowszeins-delight');
     await expect(page.locator('#index:not([data-case-initial])')).toBeAttached();
-    await page.keyboard.press('ArrowRight');
+    await page.locator('[data-case] [data-bar]').getByRole('button', { name: /Next chapter/ }).click();
     await expect(page.locator('[data-case] [data-counter]')).toHaveText(/^02/);
     await trigger(page).click();
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill('How is it tested?');

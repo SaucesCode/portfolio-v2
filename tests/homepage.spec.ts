@@ -65,12 +65,49 @@ test.describe('Identity and SEO', () => {
     expect(person.jobTitle).toMatch(/software engineer/i);
     expect(person.makesOffer.length).toBeGreaterThan(0);
     // Prices are discussed per project, never published.
-    expect(JSON.stringify(blocks)).not.toMatch(/price/i);
+    // ("Fixed price" in the answers names the approach, not an amount.)
+    expect(JSON.stringify(blocks)).not.toMatch(/"price|priceSpecification|\$\s?\d|₱\s?\d|USD/i);
     expect(person.makesOffer).toHaveLength(services.length);
     const profile = graph.find((node) => node['@type'] === 'ProfilePage');
     expect(profile.mainEntity['@id']).toBe(person['@id']);
     const list = graph.find((node) => node['@type'] === 'ItemList');
     expect(list.itemListElement).toHaveLength(projects.length);
+  });
+
+  // Search and answer engines read who James is from this, so it carries what his CV says, as approved.
+  test('the person carries his place, schooling, credentials and languages, and nothing private', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Lucena City, Philippines/);
+    const blocks = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t));
+    const graph = blocks.flatMap((b) => b['@graph'] ?? []);
+    const person = graph.find((node) => node['@type'] === 'Person');
+    expect(person.address).toMatchObject({ addressLocality: 'Lucena City', addressCountry: 'PH' });
+    expect(person.alumniOf.map((school: { name: string }) => school.name)).toEqual([
+      'Dalubhasaan ng Lungsod ng Lucena',
+      'AMA Computer College, Lucena Campus',
+    ]);
+    const credentials = person.hasCredential.map((c: { name: string }) => c.name);
+    expect(credentials).toContain('Bachelor of Science in Information Technology');
+    expect(credentials).toContain('Ethical Hacker');
+    expect(person.award).toContain('Excellence in Capstone Research (2026), for QuickAid');
+    expect(person.knowsLanguage).toEqual(['English', 'Filipino']);
+    expect(person.knowsAbout).toContain('Workflow automation with n8n');
+    expect(JSON.stringify(blocks)).not.toMatch(/\+63|993|4301|CARE MBA|PICTO/i);
+  });
+
+  test('the working terms are there as questions with answers, for answer engines', async ({ page }) => {
+    await page.goto('/');
+    const blocks = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t));
+    const faq = blocks.flatMap((b) => b['@graph'] ?? []).find((node) => node['@type'] === 'FAQPage');
+    expect(faq.mainEntity).toHaveLength(terms.length);
+    for (const [i, term] of terms.entries()) {
+      expect(faq.mainEntity[i].name).toMatch(/\?$/);
+      expect(faq.mainEntity[i].acceptedAnswer.text).toBe(term.body);
+    }
+  });
+
+  test('llms.txt points to the full text', async ({ request }) => {
+    expect(await (await request.get('/llms.txt')).text()).toContain(`${site.url}/llms-full.txt`);
   });
 
   test('working terms never state an amount', () => {
