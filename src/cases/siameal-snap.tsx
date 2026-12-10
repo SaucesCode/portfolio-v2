@@ -8,7 +8,7 @@ export const meta: CaseMeta = {
   copy: {
     title: 'SiaMeal Snap: a calorie tracker that checks with you first',
     description:
-      'Case study of an app in development: a React Native and Supabase calorie tracker that estimates a meal from a photo or a sentence, and saves nothing until you have checked it.',
+      'An app in development: a React Native calorie tracker that estimates a meal from a photo or a sentence, and saves nothing until you have checked it.',
   },
   entity: { '@type': 'SoftwareApplication', applicationCategory: 'HealthApplication', operatingSystem: 'Android, iOS' },
 };

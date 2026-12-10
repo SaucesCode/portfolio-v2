@@ -56,12 +56,19 @@ function Face({ face, side, visible, preload, grown }: { face: SlabFace; side: S
     );
   }
   return (
-    <div className={cn(styles.face, styles[side], face.fit === 'contain' && styles.matted)} data-face={side} data-visible={visible || undefined}>
+    // The turned-away face keeps its alt text (search engines count an empty one as missing) and is
+    // hidden from screen readers, so each picture is still read once.
+    <div
+      className={cn(styles.face, styles[side], face.fit === 'contain' && styles.matted)}
+      data-face={side}
+      data-visible={visible || undefined}
+      aria-hidden={visible ? undefined : true}
+    >
       <Image
         src={face.shot.src}
         width={face.shot.width}
         height={face.shot.height}
-        alt={visible ? face.alt : ''}
+        alt={face.alt}
         sizes={grown ? openSizes : sizes}
         preload={preload}
         className={styles.image}

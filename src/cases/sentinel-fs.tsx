@@ -16,7 +16,7 @@ export const meta: CaseMeta = {
   copy: {
     title: 'SentinelFS: an offline Windows file organizer',
     description:
-      'Case study: an Electron and React desktop app that sorts Windows downloads by the site they came from, leaves coding projects and portable apps alone, and can undo every move.',
+      'An Electron and React app that sorts Windows downloads by the site they came from, leaves coding projects and portable apps alone, and can undo every move.',
   },
   entity: { '@type': 'SoftwareApplication', applicationCategory: 'UtilitiesApplication', operatingSystem: 'Windows', softwareVersion: '1.3.0' },
 };

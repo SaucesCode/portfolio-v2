@@ -9,7 +9,7 @@ export const meta: CaseMeta = {
   copy: {
     title: 'QuickAid: mapping assistance applications by barangay',
     description:
-      'Case study: a React and Django system for crisis-assistance applications, approvals and payouts, with a map that places each application in its barangay, never at a home address.',
+      'A React and Django system for crisis-assistance applications and payouts, with a map that places each application in its barangay, never at a home address.',
   },
   entity: { '@type': 'SoftwareApplication', applicationCategory: 'BusinessApplication', operatingSystem: 'Web browser' },
 };

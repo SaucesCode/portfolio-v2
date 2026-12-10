@@ -61,7 +61,7 @@ const playfairLive = Playfair_Display({
 const baseUrl = getBaseUrl();
 const title = `${site.name}, full-stack software engineer`;
 const description =
-  'James Patrick De Mesa is a full-stack software engineer in Lucena City, Philippines, building custom web applications, business systems, automations, WordPress sites and themes, and websites. Read how each project was built, and try the live demos.';
+  'James Patrick De Mesa, a full-stack software engineer in Lucena City, Philippines, building web apps, business systems, automations and WordPress sites.';
 
 export const viewport: Viewport = {
   themeColor: [

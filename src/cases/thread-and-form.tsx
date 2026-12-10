@@ -11,7 +11,7 @@ export const meta: CaseMeta = {
   copy: {
     title: 'Thread & Form: an editorial WordPress block theme',
     description:
-      'Case study: a WordPress block theme for a fictional fashion label, with Site Editor templates, 17 block patterns, shared theme.json design tokens and optional WooCommerce support.',
+      'A WordPress block theme for a fictional fashion label, with Site Editor templates, 17 block patterns, shared theme.json tokens and optional WooCommerce support.',
   },
   entity: {
     '@type': 'CreativeWork',

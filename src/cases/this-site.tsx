@@ -10,7 +10,7 @@ export const meta: CaseMeta = {
   copy: {
     title: 'This site: a portfolio that shows its work, with an AI assistant',
     description:
-      'Case study: a Next.js portfolio that opens on an index of every project, with software to try in its case studies, an AI assistant that answers only from the site, and a project form that works without a mail app.',
+      'A Next.js portfolio: an index of every project, software to try in its case studies, an assistant that answers only from the site, and a form with no mail app.',
   },
   entity: { '@type': 'WebSite', url: project.links[0].href },
 };

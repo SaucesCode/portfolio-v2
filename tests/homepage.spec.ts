@@ -106,6 +106,32 @@ test.describe('Identity and SEO', () => {
     }
   });
 
+  // Bing flags descriptions outside 25–160 characters; search results cut them off past about 160.
+  test('every page’s description fits a search result', async ({ page }) => {
+    for (const url of ['/', ...caseStudies.map((p) => p.caseStudy!)]) {
+      await page.goto(url);
+      const description = (await page.locator('meta[name="description"]').getAttribute('content'))!;
+      expect(description.length, `${url}: ${description}`).toBeGreaterThanOrEqual(50);
+      expect(description.length, `${url}: ${description}`).toBeLessThanOrEqual(160);
+      await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', description);
+    }
+  });
+
+  // Bing counts an empty alt as missing, so the slab's turned-away face keeps its text and is
+  // hidden from screen readers instead, which then still read each picture once.
+  test('every image says what it shows, and the turned-away face is hidden, not blank', async ({ page }) => {
+    for (const url of ['/', '/work/rowszeins-delight']) {
+      await page.goto(url);
+      const blank = await page.locator('img:not([alt]), img[alt=""]').evaluateAll((imgs) =>
+        imgs.filter((img) => !img.closest('[aria-hidden="true"]')).map((img) => img.getAttribute('src')),
+      );
+      expect(blank, url).toEqual([]);
+      const away = page.locator('[data-slab] [data-face]:not([data-visible])').first();
+      await expect(away).toHaveAttribute('aria-hidden', 'true');
+      await expect(away.locator('img')).not.toHaveAttribute('alt', '');
+    }
+  });
+
   test('llms.txt points to the full text', async ({ request }) => {
     expect(await (await request.get('/llms.txt')).text()).toContain(`${site.url}/llms-full.txt`);
   });

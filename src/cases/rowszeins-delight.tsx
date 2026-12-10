@@ -57,7 +57,7 @@ export const meta: CaseMeta = {
   copy: {
     title: 'Rowszein’s Delight: a business system for a dessert shop',
     description:
-      'Case study: a Django REST and React system for a dessert shop, with online orders, recipes linked to stock so every sale takes the right ingredients out of the pantry, and profit after partners and expenses.',
+      'A Django REST and React system for a dessert shop: online orders, recipes tied to stock so each sale uses the right ingredients, and profit after expenses.',
   },
   entity: { '@type': 'SoftwareApplication', applicationCategory: 'BusinessApplication', operatingSystem: 'Web browser' },
 };
