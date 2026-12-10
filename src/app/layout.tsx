@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import { Archivo, IBM_Plex_Mono, Newsreader, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
 import { InstantHistoryScroll } from '@/components/InstantHistoryScroll';
+import { SmoothScroll } from '@/components/SmoothScroll';
 import { services } from '@/data/services';
 import { profile } from '@/data/profile';
 import { site } from '@/data/site';
@@ -190,6 +191,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.js=''" }} />
         {children}
         <InstantHistoryScroll />
+        <SmoothScroll />
         <InquiryPanel />
         {/* Vercel Web Analytics: page views without cookies or personal data. */}
         <Analytics />
