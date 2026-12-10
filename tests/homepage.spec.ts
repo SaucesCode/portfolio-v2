@@ -81,8 +81,8 @@ test.describe('Identity and SEO', () => {
 
   test('sitemap lists only routes that exist', async ({ request }) => {
     const sitemap = await (await request.get('/sitemap.xml')).text();
-    // The homepage, the work page and one entry per case study (checked in detail in case-studies.spec.ts).
-    expect(sitemap.match(/<loc>/g)).toHaveLength(2 + caseStudies.length);
+    // The homepage and one entry per case study (checked in detail in case-studies.spec.ts).
+    expect(sitemap.match(/<loc>/g)).toHaveLength(1 + caseStudies.length);
     expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap:');
   });
 });
@@ -306,7 +306,7 @@ test.describe('Without JavaScript', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const index = page.locator('#index');
     for (const project of caseStudies) await expect(index.locator(`a[href="${project.caseStudy}"]`)).toHaveCount(1);
-    for (const project of others) await expect(index.locator(`a[href="/work#work-${project.slug}"]`)).toHaveCount(1);
+    for (const project of others) await expect(index.locator(`a[href="/#work-${project.slug}"]`)).toHaveCount(1);
     for (const service of services) await expect(page.locator('#services').getByText(service.description)).toBeVisible();
     for (const phase of phases) await expect(page.locator('#process').getByText(phase.title, { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'About me' })).toBeVisible();

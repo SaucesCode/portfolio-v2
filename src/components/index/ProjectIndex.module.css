@@ -12,9 +12,43 @@
   --name-size: clamp(1.75rem, min(calc((67.5vw - 2 * var(--pad) - var(--meta-room)) / 14.2), calc((100svh - 16rem) / 9.6)), 4.75rem);
 
   position: relative;
+}
+
+/* Everything in the index, pinned to the screen while a case study's chapters are scrolled through. */
+.frame {
+  position: sticky;
+  top: 0;
   height: 100svh;
   min-height: 34rem;
-  overflow: hidden;
+  overflow: clip;
+}
+
+/* A case study adds most of a screen of scroll for each chapter after the first. */
+.index[data-case] {
+  height: calc(100svh + (var(--pages) - 1) * 80svh);
+}
+
+/* An open case study takes the names' place; until the page's script runs they are not drawn. */
+.index[data-case-initial] .list,
+.index[data-case-initial] .dial,
+.index[data-case-initial] .statement {
+  opacity: 0;
+}
+
+:global(html:not([data-js])) .index[data-case] {
+  height: auto;
+}
+
+:global(html:not([data-js])) .index[data-case] .frame {
+  position: static;
+  height: auto;
+  overflow: visible;
+  padding: 5.5rem var(--pad) 4rem;
+}
+
+:global(html:not([data-js])) .index[data-case] .list,
+:global(html:not([data-js])) .index[data-case] .dial {
+  display: none;
 }
 
 .list {
@@ -137,6 +171,15 @@
     /* The slab's card covers the top of the screen; the index starts under it. */
     padding: var(--card-h) var(--pad) 3.5rem;
     overflow: visible;
+  }
+
+  /* On phones the index is in the page's flow, chapters and all. */
+  .frame {
+    display: contents;
+  }
+
+  .index[data-case] {
+    height: auto;
   }
 
   .dial {

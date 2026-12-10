@@ -21,7 +21,7 @@ test.describe('Project index without JavaScript', () => {
       await expect(row).toHaveCount(1);
       await expect(row.locator('[data-meta]')).toContainText(String(project.year));
       if (project.caseStudy) await expect(name(page, project.title)).toHaveAttribute('href', project.caseStudy);
-      else await expect(name(page, project.title)).toHaveAttribute('href', `/work#work-${project.slug}`);
+      else await expect(name(page, project.title)).toHaveAttribute('href', `/#work-${project.slug}`);
     }
     await expect(shownImage(page)).toHaveAttribute('src', /sentinel-fs/);
   });
@@ -63,7 +63,8 @@ test.describe('Project index', () => {
     await expect(index(page)).toHaveAttribute('data-active', 'quickaid');
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
-    await expect(name(page, 'Rowszein’s Delight')).toBeFocused();
+    const twoUp = projects[projects.findIndex((p) => p.slug === 'quickaid') - 2];
+    await expect(name(page, twoUp.title)).toBeFocused();
   });
 
   test('the dial counts, filters, and hands the active project to the first visible one', async ({ page }) => {

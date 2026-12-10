@@ -220,15 +220,7 @@
   }
 }
 
-/*
- * Page changes. A project's frame on the homepage and the hero of its case study are the same
- * object, so following the link moves it into place (see Morph.tsx). The rest of the page
- * crossfades quickly underneath, and the site bar stays put as the fixed point of reference.
- */
-::view-transition-group(.morph) {
-  animation-duration: var(--dur-page);
-  animation-timing-function: var(--ease-in-out);
-}
+/* Page changes crossfade quickly, and the site bar stays put as the fixed point of reference. */
 
 ::view-transition-group(site-nav),
 ::view-transition-new(site-nav) {

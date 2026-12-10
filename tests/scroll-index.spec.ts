@@ -357,6 +357,30 @@ test.describe('The compass', () => {
     await expect(page.locator('#about')).toBeInViewport();
   });
 
+  test('the slab turns to face the text from whichever side it is on', async ({ page }) => {
+    await page.goto('/');
+    const turn = () =>
+      page.locator('[data-tilt]').evaluate((el) => Number(/rotateY\((-?[\d.]+)deg\)/.exec((el as HTMLElement).style.transform)?.[1] ?? NaN));
+    await expect(page.locator('[data-stage-layer]')).toHaveAttribute('data-side', 'right');
+    await expect.poll(turn).toBeLessThan(-6);
+    await atBand(page, `service:${services[0].id}`);
+    await expect(page.locator('[data-stage-layer]')).toHaveAttribute('data-side', 'left');
+    await expect.poll(turn).toBeGreaterThan(6);
+  });
+
+  test('at Contact the slab holds still, but keeps a slight turn so it reads as the same slab', async ({ page }) => {
+    await page.goto('/');
+    await atBand(page, 'contact');
+    const tilt = page.locator('[data-tilt]');
+    await expect.poll(() => tilt.evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
+    const pose = () => tilt.evaluate((el) => getComputedStyle(el).transform);
+    await expect.poll(() => tilt.evaluate((el) => el.getAnimations().length)).toBe(0);
+    await expect.poll(pose).toMatch(/^matrix3d\(/);
+    const sinTurn = await tilt.evaluate((el) => Math.abs(new DOMMatrix(getComputedStyle(el).transform).m13));
+    expect(sinTurn).toBeGreaterThan(Math.sin((2 * Math.PI) / 180));
+    expect(sinTurn).toBeLessThan(Math.sin((10 * Math.PI) / 180));
+  });
+
   test('a jump that leaves the band between lines still hands the slab to the nearest one', async ({ page }) => {
     await page.goto('/');
     // As a menu jump can land: the band in the gap between the Services heading and its first line,

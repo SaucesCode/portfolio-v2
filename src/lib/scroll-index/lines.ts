@@ -1,4 +1,4 @@
-import { projects, type Project } from '@/data/projects';
+import { projects, type Project, type Shot } from '@/data/projects';
 import { phases } from '@/data/terms';
 import { services } from '@/data/services';
 
@@ -18,7 +18,12 @@ export type Side = 'left' | 'right';
 export const slabSide: Record<SectionId, Side> = { index: 'right', services: 'left', process: 'right', about: 'left', contact: 'left' };
 
 /** What the slab shows while a line is active. */
-export type LineFace = { kind: 'project'; slug: string } | { kind: 'step'; index: number } | { kind: 'github' } | { kind: 'contact' };
+export type LineFace =
+  | { kind: 'project'; slug: string }
+  | { kind: 'shot'; slug: string; shot: Shot; alt: string; fit?: 'cover' | 'contain' }
+  | { kind: 'step'; index: number }
+  | { kind: 'github' }
+  | { kind: 'contact' };
 
 /** Anything on the homepage that can be the active line: it sets the page's colours and the slab's face. */
 export interface Line {

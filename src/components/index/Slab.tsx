@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom';
 import type { Shot } from '@/data/projects';
 import { cn } from '@/lib/utils';
-import { Morph } from '../Morph';
 import { flipSlab, prefersReducedMotion, startTilt } from './motion';
 import styles from './Slab.module.css';
 
@@ -84,12 +83,12 @@ interface Props {
   /** Shown under the slab; the turn-over button sits beside it. */
   children?: ReactNode;
   turn?: { label: string; pressed: boolean; onTurn: () => void };
-  /** The shared name linking the shown project to its case study hero, and that case study's path. */
-  morphFor?: (slug: string) => { name: string; href: string } | undefined;
   /** While a project is open the slab is grown, and the caption and turn-over step back and cannot be reached. */
   quiet?: boolean;
-  /** The slab stops floating and faces the screen squarely, for a face that is read and clicked. */
+  /** The slab stops floating and turns nearly square to the screen, for a face that is read and clicked. */
   still?: boolean;
+  /** Which way the slab's face looks: toward the text, so away from the side of the page it is on. */
+  facing?: 'left' | 'right';
 }
 
 /**
@@ -97,7 +96,7 @@ interface Props {
  * slab turns half a revolution to it; targets that arrive mid-turn wait, and only the latest is
  * shown when the turn lands. With reduced motion the faces cross-fade instead.
  */
-export function Slab({ target, preload, className, children, turn, morphFor, quiet, still }: Props) {
+export function Slab({ target, preload, className, children, turn, quiet, still, facing = 'left' }: Props) {
   const [sides, setSides] = useState<Record<Side, SlabTarget>>({ front: target, back: target });
   const [visible, setVisible] = useState<Side>('front');
   const spinRef = useRef<HTMLDivElement>(null);
@@ -105,24 +104,6 @@ export function Slab({ target, preload, className, children, turn, morphFor, qui
   const run = useRef({ sides, visible: 'front' as Side, angle: 0, busy: false, latest: target });
 
   useEffect(() => (still ? undefined : startTilt(tiltRef.current!)), [still]);
-
-  // The slab takes the shared name only on the way to the shown project's case study. React's development
-  // build keeps a name registered after the slab drops it, so carrying names while turning would leave a
-  // stale one to clash with the case study's when that page opens.
-  const [leaving, setLeaving] = useState<string | null>(null);
-  useEffect(() => {
-    if (!morphFor) return;
-    const onClick = (event: MouseEvent) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href]');
-      if (!link || link.origin !== location.origin) return;
-      const state = run.current;
-      const slug = state.sides[state.visible].slug;
-      if (morphFor(slug)?.href === link.pathname) setLeaving(slug);
-    };
-    document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
-  }, [morphFor]);
 
   const advance = useCallback(async () => {
     const state = run.current;
@@ -153,13 +134,10 @@ export function Slab({ target, preload, className, children, turn, morphFor, qui
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target.key, advance]);
 
-  const morph = leaving && leaving === sides[visible].slug ? morphFor?.(leaving)?.name : undefined;
-
   return (
-    <div className={cn(styles.slab, still && styles.still, className)} data-slab data-shown={sides[visible].slug} data-morph={morph}>
-      <Morph name={morph}>
+    <div className={cn(styles.slab, still && styles.still, className)} data-slab data-quiet={quiet || undefined} data-shown={sides[visible].slug}>
         <div className={styles.stage} data-stage>
-          <div ref={tiltRef} className={styles.tilt} data-tilt>
+          <div ref={tiltRef} className={styles.tilt} data-tilt data-facing={facing}>
             <div ref={spinRef} className={styles.spin} data-spin>
               <Face face={sides.front.face} side="front" visible={visible === 'front'} preload={preload} grown={quiet} />
               <Face face={sides.back.face} side="back" visible={visible === 'back'} grown={quiet} />
@@ -171,7 +149,6 @@ export function Slab({ target, preload, className, children, turn, morphFor, qui
           </div>
           <div className={styles.shadow} aria-hidden />
         </div>
-      </Morph>
       <div className={styles.foot} data-slab-foot inert={quiet}>
         {children}
         {turn && (

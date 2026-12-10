@@ -5,7 +5,7 @@ import { services } from '@/data/services';
 import { phases } from '@/data/terms';
 import { slabSide, type Line } from '@/lib/scroll-index/lines';
 import { useIdleMount } from '../live/useIdleMount';
-import { backFace, frontFace, metaOf, morphFor, warmFaces } from '../index/faces';
+import { backFace, frontFace, metaOf, warmFaces } from '../index/faces';
 import { Compass } from '../nav/Compass';
 import { Slab, SlabWarmup, type DrawnFace, type SlabTarget } from '../index/Slab';
 import { useActiveLine } from './ActiveLine';
@@ -44,6 +44,8 @@ function shownFor(line: Line, turned: boolean, github: DrawnFace): Shown {
         caption: metaOf(lead),
       };
     }
+    case 'shot':
+      return { target: { key: line.key, slug: face.slug, order: line.order, face: { shot: face.shot, alt: face.alt, fit: face.fit } }, caption: '' };
     case 'github':
       return { target: { key: line.key, slug: line.key, order: line.order, face: github }, caption: '' };
     case 'step': {
@@ -85,9 +87,9 @@ export function HomeStage() {
           className={styles.slab}
           target={shown.target}
           preload={line.key === `project:${projects[0].slug}`}
-          morphFor={morphFor}
           quiet={indexOpen}
           still={atContact}
+          facing={slabSide[line.section] === 'left' ? 'right' : 'left'}
           turn={shown.turnLabel ? { label: shown.turnLabel, pressed: turned, onTurn: () => setTurned(!turned) } : undefined}
         >
           {/* Where the list has no room beside the names, the active project's label rides under the slab. */}

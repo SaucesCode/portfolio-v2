@@ -11,12 +11,6 @@
   margin-top: 3.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  .trace {
-    --band-signal: #2633e8;
-  }
-}
-
 @media (min-width: 1024px) {
   .trace {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

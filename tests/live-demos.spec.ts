@@ -28,10 +28,10 @@ const sell = (state: DemoState, id: Parameters<typeof recordSale>[1], times = 1)
 
 const product = (id: string) => demoProducts.find((p) => p.id === id)!;
 
-/** The live demos sit in their case studies, in the section after the introduction. */
+/** The live demos open full-screen from their case studies' Try it; #try opens the first piece. */
 const ROWSZEIN = `${featuredSoftware.caseStudy}#try`;
 const THREAD_AND_FORM = `${featuredWebsite.caseStudy}#try`;
-const demoWindow = (page: Page) => page.locator('#try [data-window]');
+const demoWindow = (page: Page) => page.locator('dialog[open] [data-window]');
 
 test.describe('Rowszein demo logic', () => {
   test('consumption follows the app’s cumulative half-up rounding', () => {
@@ -155,12 +155,12 @@ test.describe('Live demo behaviour', () => {
     await expect(demoWindow(page)).toContainText('Live demo · sample data, running in your browser');
   });
 
-  test('without JavaScript each demo shows its screenshot and no live layer', async ({ browser }) => {
+  test('without JavaScript no live layer is sent, and the study still reads', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     for (const url of [ROWSZEIN, THREAD_AND_FORM]) {
       await page.goto(url);
-      await expect(demoWindow(page).locator('img')).toHaveCount(1);
+      await expect(page.locator('[data-chapter="glance"]')).toBeVisible();
       await expect(page.locator('[data-live]')).toHaveCount(0);
     }
     await context.close();
@@ -186,29 +186,26 @@ test.describe('Live demo scale', () => {
 test.describe('Live demo review fixes', () => {
   const tryRow = (page: Page) => page.locator('[class*="tryRow"]');
 
-  test('nothing after a demo moves when it arrives', async ({ page }) => {
+  test('the demo keeps its screenshot’s size when it arrives', async ({ page }) => {
     for (const url of [ROWSZEIN, THREAD_AND_FORM]) {
-      await page.goto(url, { waitUntil: 'commit' });
-      const next = page.locator('#try ~ section').first();
-      await next.waitFor({ state: 'attached' });
-      const before = await next.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+      await page.goto(url);
+      // The screenshot the live layer replaces; the frame around it must not change size.
+      const frame = page.locator('dialog[open] img[draggable="false"]').first().locator('..');
+      await frame.waitFor({ state: 'visible' });
+      const before = (await frame.boundingBox())!.height;
       await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
       await expect(tryRow(page).locator('button').first()).toBeVisible();
       await page.waitForTimeout(400);
-      const after = await next.evaluate((el) => el.getBoundingClientRect().top + scrollY);
-      expect(Math.abs(after - before), url).toBeLessThanOrEqual(1);
+      expect(Math.abs((await frame.boundingBox())!.height - before), url).toBeLessThanOrEqual(1);
     }
   });
 
-  test('without JavaScript the controls row takes no space', async ({ browser }) => {
+  test('without JavaScript the Try it chapter is left out, since its pieces cannot open', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto(ROWSZEIN);
-    const box = await page.locator('[class*="tryRow"]').evaluate((el) => {
-      const style = getComputedStyle(el);
-      return el.getBoundingClientRect().height + parseFloat(style.marginTop);
-    });
-    expect(box).toBe(0);
+    await expect(page.locator('[data-chapter="try-it"]')).toBeHidden();
+    await expect(page.locator('[data-chapter="glance"]')).toBeVisible();
     await context.close();
   });
 

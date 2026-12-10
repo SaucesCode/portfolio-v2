@@ -1,60 +1,66 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { projects } from '@/data/projects';
+import type { CaseContent } from '@/cases/types';
+import { caseStudies, projects, type Project } from '@/data/projects';
 import { activeAfterFilter, dialCounts, sideOf, visibleProjects, type DialFilter } from '@/lib/project-index';
-import { indexLine } from '@/lib/scroll-index/lines';
+import { indexLine, type Line } from '@/lib/scroll-index/lines';
 import { bandMargin, usePublishIndex } from '../home/ActiveLine';
+import { CaseTrack, casePages } from './CaseTrack';
 import { Dial } from './Dial';
 import { metaOf } from './faces';
 import { closePanel, openPanel, prefersReducedMotion, refreshPanel, reorderRows, type PanelParts } from './motion';
 import { ProjectPanel } from './ProjectPanel';
+import { TryItLaunchers } from './TryIt';
 import styles from './ProjectIndex.module.css';
 
 const counts = dialCounts(projects);
 const phoneQuery = '(max-width: 819.98px)';
 
-/** The project a visitor left the index for, so coming back to the homepage returns to it. */
-const LEFT_KEY = 'index:left';
+/** The slug in a case study's address, /work/<slug>. */
+const caseInPath = (path: string) => /^\/work\/([^/]+)\/?$/.exec(path)?.[1] ?? null;
 
-/** Storage can be blocked by privacy settings; the index then simply starts at the first project. */
-function remember(slug: string) {
-  try {
-    sessionStorage.setItem(LEFT_KEY, slug);
-  } catch {
-    // Nothing to keep; see above.
-  }
+/** While a case study is read, its line is the chapter: the page keeps its colours, the slab shows the chapter's picture. */
+function chapterLine(project: Project, chapter: number, face: CaseContent['hero']): Line {
+  return {
+    key: `case:${project.slug}:${chapter}`,
+    section: 'index',
+    order: projects.indexOf(project) + chapter / 100,
+    palette: project.index,
+    face: { kind: 'shot', slug: project.slug, shot: face.shot, alt: face.alt, fit: face.fit },
+  };
 }
 
-function recall(): string | null {
-  try {
-    const slug = sessionStorage.getItem(LEFT_KEY);
-    return projects.some((p) => p.slug === slug) ? slug : null;
-  } catch {
-    return null;
-  }
+interface Props {
+  /** Every case study, opened in place beside the slab. */
+  cases: Record<string, CaseContent>;
+  /** The case study whose address this is, open from the first paint. */
+  initialCase?: string;
 }
-
-const noSubscription = () => () => {};
 
 /**
  * The homepage's first screen: every project's name, set very large. The active one is filled,
  * the page takes its colours, and the slab (in the page's layer) shows its screens. The dial narrows the list.
  */
-export function ProjectIndex() {
-  // The server and the first paint start at the first project; in the browser the index starts at the
-  // project the visitor last left it for in this tab, until they point at another.
-  const left = useSyncExternalStore(noSubscription, recall, () => null);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const activeSlug = chosen ?? left ?? projects[0].slug;
+export function ProjectIndex({ cases, initialCase }: Props) {
+  // The index starts at the first project, or at the case study whose address this is.
+  const [chosen, setChosen] = useState<string | null>(initialCase ?? null);
+  const activeSlug = chosen ?? projects[0].slug;
   const [filter, setFilter] = useState<DialFilter>('all');
   // The dial answers at once; the list follows when its rows have moved out of the way.
   const [dialFilter, setDialFilter] = useState<DialFilter>('all');
   const reorder = useRef({ busy: false, latest: 'all' as DialFilter, listed: 'all' as DialFilter });
-  // A project without a case study opens in place; this is its slug while it is open.
-  const [openSlug, setOpenSlug] = useState<string | null>(null);
+  // A project opens in place; this is its slug while it is open. A case study is open from the first
+  // paint when the page is its address.
+  const [openSlug, setOpenSlug] = useState<string | null>(initialCase ?? null);
+  // Opened from the address: shown at once, without the opening motion.
+  const openedFromAddress = useRef(Boolean(initialCase));
+  const [chapter, setChapter] = useState(0);
+  // Whether this page put the open case study's address in the history, so Return can go back to it.
+  const pushed = useRef(false);
+  const pathname = usePathname();
   const opened = useRef<{ slug: string | null; closing: boolean }>({ slug: null, closing: false });
   const returnRef = useRef<HTMLButtonElement>(null);
   const dialRef = useRef<HTMLDivElement>(null);
@@ -64,6 +70,13 @@ export function ProjectIndex() {
   const listRef = useRef<HTMLUListElement>(null);
 
   const active = projects.find((p) => p.slug === activeSlug)!;
+  const openCase = openSlug && cases[openSlug] ? openSlug : null;
+  const caseProject = openCase ? projects.find((p) => p.slug === openCase)! : null;
+  const pages = useMemo(
+    () => (openCase && caseProject ? casePages(caseProject, cases[openCase], <TryItLaunchers items={cases[openCase].tryIt ?? []} />) : null),
+    [openCase, caseProject, cases],
+  );
+  const nextCase = openCase ? caseStudies[(caseStudies.findIndex((p) => p.slug === openCase) + 1) % caseStudies.length] : null;
   const visible = new Set(visibleProjects(projects, filter).map((p) => p.slug));
 
   const activate = (slug: string) => setChosen(slug);
@@ -82,7 +95,7 @@ export function ProjectIndex() {
       await reorderRows(list, leaving, () =>
         flushSync(() => {
           setFilter(target);
-          setChosen((current) => activeAfterFilter(projects, target, current ?? recall() ?? projects[0].slug));
+          setChosen((current) => activeAfterFilter(projects, target, current ?? projects[0].slug));
         }),
       );
       run.listed = target;
@@ -108,7 +121,8 @@ export function ProjectIndex() {
     };
   }, []);
 
-  usePublishIndex(indexLine(active), openSlug !== null, atBand);
+  const line = pages && caseProject ? chapterLine(caseProject, chapter, pages[Math.min(chapter, pages.length - 1)].face) : indexLine(active);
+  usePublishIndex(line, openSlug !== null, atBand);
 
   // On phones there is nothing to hover: the name crossing a line just below the slab becomes active.
   useEffect(() => {
@@ -151,17 +165,68 @@ export function ProjectIndex() {
     setOpenSlug(slug);
   };
 
-  /** Closes the open project; focus goes back to its name unless the reader has scrolled away from the index. */
-  const closeProject = async (restoreFocus = true) => {
+  const indexTop = () => rootRef.current!.getBoundingClientRect().top + window.scrollY;
+
+  /** Opens a case study in place, from its first chapter, and shows its address. */
+  const openCaseStudy = (slug: string, pushAddress = true) => {
+    window.scrollTo({ top: indexTop(), behavior: 'instant' });
+    activate(slug);
+    setChapter(0);
+    setOpenSlug(slug);
+    if (pushAddress) {
+      window.history.pushState(null, '', `/work/${slug}`);
+      pushed.current = true;
+    }
+  };
+
+  /**
+   * Closes the open project; focus goes back to its name unless the reader has scrolled away from the
+   * index. A case study gives up its address too (`syncAddress`), unless Back is what closed it.
+   */
+  const closeProject = async (restoreFocus = true, syncAddress = true) => {
     const state = opened.current;
     if (!state.slug || state.closing) return;
     state.closing = true;
     const slug = state.slug;
+    const isCase = Boolean(cases[slug]);
+    if (isCase && syncAddress) {
+      if (restoreFocus && pushed.current) window.history.back();
+      else window.history.replaceState(null, '', '/');
+    }
+    pushed.current = false;
     await closePanel(panelParts());
+    if (isCase && restoreFocus) window.scrollTo({ top: indexTop(), behavior: 'instant' });
+    // Scrolled on past the last chapter: the index gives back its extra height, and the section being
+    // read stays where it is on screen.
+    const anchor = !restoreFocus ? document.getElementById('services') : null;
+    const before = anchor?.getBoundingClientRect().top ?? 0;
     flushSync(() => setOpenSlug(null));
+    if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
     state.closing = false;
     if (restoreFocus) listRef.current?.querySelector<HTMLElement>(`li[data-slug="${slug}"] a`)?.focus();
   };
+
+  const nextCaseStudy = () => {
+    if (!nextCase) return;
+    window.scrollTo({ top: indexTop(), behavior: 'instant' });
+    activate(nextCase.slug);
+    setChapter(0);
+    setOpenSlug(nextCase.slug);
+    window.history.replaceState(null, '', `/work/${nextCase.slug}`);
+  };
+
+  // The address decides which case study is open: Back and Forward open and close them.
+  useEffect(() => {
+    const slug = caseInPath(pathname);
+    const open = opened.current.slug;
+    if (slug && cases[slug]) {
+      if (open !== slug) openCaseStudy(slug, false);
+    } else if (open && cases[open]) {
+      void closeProject(true, false);
+    }
+    // Follows the address only; the handlers read their state from refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   // Scrolling the index away closes an open project, so the slab never shows another line beside its details.
   useEffect(() => {
@@ -170,15 +235,34 @@ export function ProjectIndex() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [atBand]);
 
+  // A link to one project (/#work-kinetix-athletics, or an old /work#… link sent here) opens it in place.
+  useEffect(() => {
+    let frame = 0;
+    const follow = () => {
+      const slug = /^#work-(.+)$/.exec(window.location.hash)?.[1];
+      const project = projects.find((p) => p.slug === slug);
+      if (!project) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        rootRef.current?.scrollIntoView({ block: 'start' });
+        if (project.caseStudy) activate(project.slug);
+        else openProject(project.slug);
+      });
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', follow);
+    };
+    // Runs once; activate and openProject only set state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const nextProject = () => {
     const candidates = visibleProjects(projects, filter).filter((p) => !p.caseStudy);
     const at = candidates.findIndex((p) => p.slug === openSlug);
     openProject(candidates[(at + 1) % candidates.length].slug);
-  };
-
-  const rememberLeaving = (event: MouseEvent<HTMLUListElement>) => {
-    const slug = (event.target as Element).closest<HTMLElement>('li[data-slug]')?.dataset.slug;
-    if (slug && (event.target as Element).closest('a') && projects.find((p) => p.slug === slug)?.caseStudy) remember(slug);
   };
 
   // Opening runs before the panel is first painted, so its parts never flash in and then hide.
@@ -188,6 +272,14 @@ export function ProjectIndex() {
     if (!openSlug || previous === openSlug) return;
     const parts = panelParts();
     if (previous) return refreshPanel(parts.panel);
+    // A case study whose address was loaded is open from the first paint, without the opening motion.
+    if (openedFromAddress.current) {
+      openedFromAddress.current = false;
+      void openPanel(parts, true);
+      // The names were hidden by the server's markup until now; the opening keeps them hidden.
+      rootRef.current!.removeAttribute('data-case-initial');
+      return;
+    }
     void openPanel(parts);
     returnRef.current?.focus({ preventScroll: true });
     if (!window.matchMedia(phoneQuery).matches) return;
@@ -228,12 +320,16 @@ export function ProjectIndex() {
       data-active={activeSlug}
       data-filter={filter}
       data-open={openSlug ?? undefined}
+      data-case={openCase ?? undefined}
+      data-case-initial={initialCase ? '' : undefined}
+      style={pages ? ({ '--pages': pages.length } as CSSProperties) : undefined}
     >
+      <div className={styles.frame}>
       <h1 ref={statementRef} id="index-title" className={styles.statement}>
         James Patrick De Mesa, full-stack software engineer. Systems your business runs on; websites it’s found by.
       </h1>
 
-      <ul ref={listRef} aria-label="Projects" className={styles.list} onKeyDown={onListKey} onClick={rememberLeaving} inert={openSlug !== null}>
+      <ul ref={listRef} aria-label="Projects" className={styles.list} onKeyDown={onListKey} inert={openSlug !== null}>
         {projects.map((project, i) => {
           const current = project.slug === activeSlug;
           const shared = {
@@ -245,12 +341,21 @@ export function ProjectIndex() {
           return (
             <li key={project.slug} data-slug={project.slug} data-side={sideOf(project)} hidden={!visible.has(project.slug)} className={styles.row}>
               {project.caseStudy ? (
-                <Link href={project.caseStudy} {...shared}>
+                <a
+                  href={project.caseStudy}
+                  data-opens-case
+                  {...shared}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !cases[project.slug]) return;
+                    event.preventDefault();
+                    openCaseStudy(project.slug);
+                  }}
+                >
                   {project.title}
-                </Link>
+                </a>
               ) : (
                 <a
-                  href={`/work#work-${project.slug}`}
+                  href={`/#work-${project.slug}`}
                   data-opens-panel
                   {...shared}
                   onClick={(event) => {
@@ -275,7 +380,20 @@ export function ProjectIndex() {
         <Dial filter={dialFilter} counts={counts} onChange={(next) => void changeFilter(next)} />
       </div>
 
-      {openSlug && (
+      {pages && caseProject && nextCase && (
+        <CaseTrack
+          key={caseProject.slug}
+          ref={returnRef}
+          project={caseProject}
+          pages={pages}
+          next={nextCase}
+          onReturn={() => void closeProject()}
+          onNext={nextCaseStudy}
+          onChapter={setChapter}
+        />
+      )}
+
+      {openSlug && !openCase && (
         <ProjectPanel
           ref={returnRef}
           project={projects.find((p) => p.slug === openSlug)!}
@@ -283,7 +401,7 @@ export function ProjectIndex() {
           onNext={nextProject}
         />
       )}
-
+      </div>
     </section>
   );
 }

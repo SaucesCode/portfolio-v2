@@ -106,8 +106,12 @@ export function swingNeedle(needle: SVGGElement, degrees: number): void {
   needles.set(needle, state);
 }
 
+/** How far the slab turns at rest, toward the side its face looks to. */
+const RESTING_TURN = 14;
+
 /**
- * The slab leans toward the pointer and floats slowly. Runs only while `target` is on screen;
+ * The slab leans toward the pointer and floats slowly. It faces the way `target.dataset.facing`
+ * says (toward the text), easing round when that changes. Runs only while `target` is on screen;
  * returns a function that stops it and puts the slab back at rest.
  */
 export function startTilt(target: HTMLElement): () => void {
@@ -115,6 +119,8 @@ export function startTilt(target: HTMLElement): () => void {
   const canHover = window.matchMedia('(hover: hover)').matches;
   const pointer = { x: 0, y: 0 };
   const now = { x: 0, y: 0 };
+  const restingTurn = () => (target.dataset.facing === 'right' ? RESTING_TURN : -RESTING_TURN);
+  let turn = restingTurn();
   let frame = 0;
   let visible = false;
 
@@ -125,8 +131,9 @@ export function startTilt(target: HTMLElement): () => void {
   const tick = (time: number) => {
     now.x += (pointer.x - now.x) * 0.06;
     now.y += (pointer.y - now.y) * 0.06;
+    turn += (restingTurn() - turn) * 0.06;
     const float = Math.sin(time / 1100) * 6;
-    target.style.transform = `translateY(${float.toFixed(2)}px) rotateX(${(5 - now.y * 14).toFixed(2)}deg) rotateY(${(-14 + now.x * 20).toFixed(2)}deg)`;
+    target.style.transform = `translateY(${float.toFixed(2)}px) rotateX(${(5 - now.y * 14).toFixed(2)}deg) rotateY(${(turn + now.x * 20).toFixed(2)}deg)`;
     frame = requestAnimationFrame(tick);
   };
   const observer = new IntersectionObserver(([entry]) => {
@@ -180,9 +187,8 @@ const settleParts = async (parts: HTMLElement[]) => {
  * Opens a project in place: the list steps out to the left, the slab moves over and grows, and the
  * panel's parts rise in. Call before the first paint of the panel; it hides the panel's parts at once.
  */
-export async function openPanel({ rows, stage, quiet, panel }: PanelParts): Promise<void> {
+export async function openPanel({ rows, stage, quiet, panel }: PanelParts, instant = prefersReducedMotion()): Promise<void> {
   const parts = [...panel.children] as HTMLElement[];
-  const instant = prefersReducedMotion();
   const pose = wide() ? openPose(stage) : null;
   if (instant) {
     rows.forEach((row) => (row.style.opacity = '0'));

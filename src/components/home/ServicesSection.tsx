@@ -5,7 +5,7 @@ import { slabSide } from '@/lib/scroll-index/lines';
 import { Section } from './Section';
 import lines from './Lines.module.css';
 
-const exampleHref = (slug: string) => projects.find((p) => p.slug === slug)?.caseStudy ?? `/work#work-${slug}`;
+const exampleHref = (slug: string) => projects.find((p) => p.slug === slug)?.caseStudy ?? `/#work-${slug}`;
 const titleOf = (slug: string) => projects.find((p) => p.slug === slug)!.title;
 
 /**

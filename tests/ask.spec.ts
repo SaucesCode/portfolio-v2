@@ -272,28 +272,27 @@ test.describe('Ask about my work panel', () => {
     await expect(page.locator('#process')).toBeInViewport();
   });
 
-  test('from a case study, a section action leads back to the homepage', async ({ page }) => {
+  test('from an open case study, a section action scrolls on to that section', async ({ page }) => {
     await answerWith(page, 200, { answer: 'Here is how it works.', actions: [{ type: 'show_section', id: 'process' }] });
     await page.goto('/work/quickaid');
     await trigger(page).click();
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill('How do projects run?');
     await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
     await panel(page).getByRole('button', { name: 'Show how working together goes' }).click();
-    await expect(page).toHaveURL(/\/#process$/);
+    await expect(page.locator('#process')).toBeInViewport();
   });
 
-  test('a work action opens the work page', async ({ page }) => {
+  test('a work action leads to the index', async ({ page }) => {
     await answerWith(page, 200, { answer: 'Here is the work.', actions: [{ type: 'show_section', id: 'work' }] });
     await page.goto('/');
     await trigger(page).click();
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill('What have you built?');
     await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
     await panel(page).getByRole('button', { name: 'Show the work' }).click();
-    await expect(page).toHaveURL(/\/work$/);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('#index')).toBeInViewport();
   });
 
-  test('a project without a case study opens its entry on the work page', async ({ page }) => {
+  test('a project without a case study opens in the homepage index', async ({ page }) => {
     const project = projects.find((p) => !p.caseStudy)!;
     await answerWith(page, 200, { answer: 'Here it is.', actions: [{ type: 'open_project', slug: project.slug }] });
     await page.goto('/');
@@ -301,8 +300,8 @@ test.describe('Ask about my work panel', () => {
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill(`Tell me about ${project.title}`);
     await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
     await panel(page).getByRole('button', { name: `Open ${project.title}` }).click();
-    await expect(page).toHaveURL(new RegExp(`/work#work-${project.slug}$`));
-    await expect(page.locator(`#work-${project.slug}`)).toBeInViewport();
+    await expect(page).toHaveURL(new RegExp(`/#work-${project.slug}$`));
+    await expect(page.getByRole('region', { name: project.title })).toBeInViewport();
   });
 
   for (const [id, label, url] of [
@@ -317,7 +316,7 @@ test.describe('Ask about my work panel', () => {
       await panel(page).getByRole('button', { name: 'Ask', exact: true }).click();
       await panel(page).getByRole('button', { name: label }).click();
       await expect(page).toHaveURL(new RegExp(`${url}$`));
-      await expect(page.locator('#try')).toBeInViewport();
+      await expect(page.locator('dialog[open]')).toBeVisible();
     });
   }
 

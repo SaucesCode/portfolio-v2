@@ -7,22 +7,21 @@ import { formatStock, initialState, recordSale } from '../src/lib/rowszein-demo'
 const CLOSED = 'See what’s underneath';
 const OPEN = 'Put it back together';
 
-/** The live demo in the Rowszein’s Delight case study, and the page scrolled to it. */
+/** The live demo in the Rowszein’s Delight case study, opened full-screen from its Try it (#try opens it). */
 const TRY = `${featuredSoftware.caseStudy}#try`;
 const demo = (page: Page) => page.locator('[data-demo="rowszein"]');
-const demoWindow = (page: Page) => page.locator('#try [data-window]');
-/** Where the content before the demo's section ends: the open stack may rise into the section's top margin, never over that. */
-const above = (page: Page) => page.locator('#try').evaluate((el) => el.previousElementSibling!.getBoundingClientRect().bottom);
-/** Loads the demo fresh (the same address with a hash again would not reload) with the section at the top of the screen. */
+const demoWindow = (page: Page) => page.locator('dialog[open] [data-window]');
+/** Where the panel body's content starts, wherever it is scrolled: the open stack may rise above the demo, never past that. */
+const above = (page: Page) => page.locator('dialog[open] > div > header + div').evaluate((el) => el.getBoundingClientRect().top - el.scrollTop);
+/** Loads the demo fresh (the same address with a hash again would not reload) in its open panel. */
 const visit = async (page: Page) => {
   await page.goto('about:blank');
   await page.goto(TRY);
-  // Text above the section can reflow after the browser has scrolled to the hash, so put the section in place.
-  await page.locator('#try').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-  // ...and wait until it holds still, so nothing is measured mid-scroll.
+  await expect(page.locator('dialog[open]')).toBeVisible();
+  // Wait until the panel holds still, so nothing is measured while it settles.
   await expect
     .poll(() =>
-      page.locator('#try').evaluate(async (el) => {
+      demo(page).evaluate(async (el) => {
         const before = el.getBoundingClientRect().top;
         await new Promise((resolve) => setTimeout(resolve, 200));
         return Math.abs(el.getBoundingClientRect().top - before);
@@ -117,7 +116,8 @@ test.describe('The software stack', () => {
     }
     await toggle(page).click();
     await expect(copy).not.toHaveAttribute('inert');
-    await expect(copy.getByRole('heading', { level: 2 })).toBeVisible();
+    // In its panel the copy is a line about the demo; the panel's title is its heading.
+    await expect(copy.locator('p').first()).toBeVisible();
   });
 
   test('opening tells a screen reader what the layers show, and closing says so', async ({ page }) => {
@@ -406,15 +406,15 @@ test.describe('The one-time peek', () => {
     await expect(peeking(page)).toHaveCount(0);
   });
 
-  test('a visit that starts above the demo keeps the peek until the stack is in view', async ({ page }) => {
+  test('reading the study keeps the peek until the demo is opened', async ({ page }) => {
     await page.goto(featuredSoftware.caseStudy!);
-    await expect(page.locator('[data-live="ready"]').first()).toBeAttached({ timeout: 10_000 });
-    await expect(demoWindow(page)).not.toBeInViewport();
+    await expect(page.locator('[data-chapter]').first()).toBeVisible();
     await pastPeek(page);
     await expect(peeking(page)).toHaveCount(0);
     expect(await peekedKey(page)).toBeNull();
 
-    await demoWindow(page).scrollIntoViewIfNeeded();
+    await page.evaluate(() => (location.hash = 'try'));
+    await ready(page);
     await expect(peeking(page)).toBeAttached({ timeout: 3000 });
     expect(await peekedKey(page)).toBe('1');
   });
@@ -474,10 +474,27 @@ test.describe('The stack on phones and under reduced motion', () => {
       };
     });
   const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-  /** Brings the window to the middle of the screen, where on phones its scroll-driven unfold has finished, and lets it settle. */
+  /**
+   * Scrolls the panel so the whole drawn stack sits just under its top edge, once the window's
+   * scroll-driven unfold has finished. The unfold moves the stack as the panel scrolls, so the
+   * stack is measured and nudged again until it holds still in place.
+   */
   const inView = async (page: Page) => {
-    await layer(page, 'interface').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-    await settled(page);
+    await expect
+      .poll(async () => {
+        const off = await page.evaluate(() => {
+          const body = document.querySelector('dialog[open] > div > header + div')!;
+          const top = Math.min(...[...body.querySelectorAll('[data-layer], [data-label-for] > *')].map((el) => el.getBoundingClientRect().top));
+          const off = top - body.getBoundingClientRect().top - 16;
+          const before = body.scrollTop;
+          body.scrollBy({ top: off, behavior: 'instant' });
+          // At either end of the panel's scroll the stack is as close as it can come.
+          return body.scrollTop === before ? 0 : Math.abs(off);
+        });
+        await settled(page);
+        return off;
+      })
+      .toBeLessThan(2);
     await expect
       .poll(() => demoWindow(page).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).isIdentity))
       .toBe(true);

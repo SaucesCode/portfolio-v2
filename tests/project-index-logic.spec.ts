@@ -14,7 +14,7 @@ test.describe('Project index logic', () => {
   });
 
   test('the dial counts', () => {
-    expect(dialCounts(projects)).toEqual({ all: 10, software: 5, web: 5 });
+    expect(dialCounts(projects)).toEqual({ all: 12, software: 7, web: 5 });
   });
 
   test('experiments sit on the systems side', () => {

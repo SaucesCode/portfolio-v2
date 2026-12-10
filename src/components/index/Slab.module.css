@@ -3,6 +3,12 @@
   --depth: 10px;
 }
 
+/* While a project is open the face is moved aside and grown (motion.ts openPose), but the slab's own box
+   stays where it stood, over the panel; it must not take the clicks meant for what is under it. */
+.slab[data-quiet] {
+  pointer-events: none;
+}
+
 .stage {
   position: relative;
   aspect-ratio: 16 / 10;
@@ -16,15 +22,23 @@
   transform-style: preserve-3d;
 }
 
-/* A slight resting turn toward the list, so the slab reads as an object, not a picture. */
+/* A resting turn toward the text, so the slab reads as an object, not a picture. */
 .tilt {
   transform: rotateX(5deg) rotateY(-14deg);
 }
 
-/* Held still and square to the screen, eased out of its resting turn. */
+.tilt[data-facing='right'] {
+  transform: rotateX(5deg) rotateY(14deg);
+}
+
+/* Held still so its face can be read and clicked, but still turned enough to show its edge. */
 .still .tilt {
-  transform: none;
+  transform: rotateX(2deg) rotateY(-5deg);
   transition: transform 300ms var(--ease-out);
+}
+
+.still .tilt[data-facing='right'] {
+  transform: rotateX(2deg) rotateY(5deg);
 }
 
 @media (prefers-reduced-motion: reduce) {

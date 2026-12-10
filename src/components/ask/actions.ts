@@ -39,13 +39,17 @@ export function runAction(action: AskAction, onHome: boolean, push: (href: strin
   };
   switch (action.type) {
     case 'show_section':
-      if (action.id === 'work') return push('/work');
+      if (action.id === 'work') return onHome ? scrollTo('index') : push('/#index');
       return onHome ? scrollTo(action.id) : push(`/#${action.id}`);
     case 'focus_demo':
       return push(demoHref(action.id));
     case 'open_project': {
       const study = caseStudies.find((p) => p.slug === action.slug);
-      return push(study ? study.caseStudy : `/work#work-${action.slug}`);
+      if (study) return push(study.caseStudy);
+      // On the homepage the index opens it in place; changing the hash is what it listens for.
+      if (onHome) window.location.hash = `work-${action.slug}`;
+      else push(`/#work-${action.slug}`);
+      return;
     }
     case 'draft_inquiry':
       return openInquiry(action.summary);

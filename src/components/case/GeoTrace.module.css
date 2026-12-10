@@ -1,8 +1,9 @@
-/*
- * Colours come from the QuickAid page tokens (--map-high, --map-medium, --map-low), so the
- * component follows that page's palette in light and dark mode.
- */
+/* The map's three tones of certainty, readable on the site's light and dark backgrounds. */
 .geo {
+  --map-high: light-dark(#0d2340, #a9c8f2);
+  --map-medium: light-dark(#3a6fb5, #6d9ad6);
+  --map-low: light-dark(#c03a26, #f08a74);
+
   display: grid;
   gap: 2.5rem;
 }

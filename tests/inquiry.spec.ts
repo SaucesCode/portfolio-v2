@@ -246,21 +246,13 @@ test.describe('Project form', () => {
     await expect(form.getByRole('link', { name: 'Email it instead' })).toBeVisible();
   });
 
-  test('a draft survives closing and leaving the page, and wins over a case study opening line', async ({ page }) => {
+  test('a draft survives closing and loading a case study’s address', async ({ page }) => {
     await page.goto('/');
     const form = await openForm(page);
     await form.getByRole('textbox', { name: 'Tell me about it' }).fill(message);
     await page.keyboard.press('Escape');
     await page.goto('/work/rowszeins-delight');
-    await page.getByRole('link', { name: 'Email me about a system' }).click();
-    await expect(page.getByRole('dialog', { name: 'Start a project' }).getByRole('textbox', { name: 'Tell me about it' })).toHaveValue(message);
-  });
-
-  test('a case study opens the form with its opening line', async ({ page }) => {
-    await page.goto('/work/rowszeins-delight');
-    await page.getByRole('link', { name: 'Email me about a system' }).click();
-    const box = page.getByRole('dialog', { name: 'Start a project' }).getByRole('textbox', { name: 'Tell me about it' });
-    await expect(box).toHaveValue(/^A system for my business/);
+    await expect((await openForm(page)).getByRole('textbox', { name: 'Tell me about it' })).toHaveValue(message);
   });
 
   test('the assistant’s email action opens the filled form', async ({ page }) => {

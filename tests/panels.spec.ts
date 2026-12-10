@@ -34,7 +34,7 @@ const contrast = (panel: Locator) =>
 for (const [name, open] of Object.entries(panels)) {
   test.describe(name, () => {
     test('opens as a panel on the right edge, full height, full screen on phones', async ({ page, isMobile }) => {
-      await page.goto('/work');
+      await page.goto('/work/sentinel-fs');
       await open(page);
       const panel = page.getByRole('dialog', { name });
       await expect(panel).toBeVisible();
@@ -63,7 +63,7 @@ for (const [name, open] of Object.entries(panels)) {
     });
 
     test('its title is set in the index’s wide capitals and Close is a word', async ({ page }) => {
-      await page.goto('/work');
+      await page.goto('/work/sentinel-fs');
       await open(page);
       const panel = page.getByRole('dialog', { name });
       await expect(panel.getByRole('heading', { name })).toHaveCSS('text-transform', 'uppercase');
@@ -75,7 +75,7 @@ for (const [name, open] of Object.entries(panels)) {
 }
 
 test('the needs are numbered index rows, and the chosen one is filled', async ({ page }) => {
-  await page.goto('/work');
+  await page.goto('/work/sentinel-fs');
   await panels['Start a project'](page);
   const panel = page.getByRole('dialog', { name: 'Start a project' });
   const rows = panel.locator('label:has(input[type="radio"])');
@@ -91,7 +91,7 @@ test('the needs are numbered index rows, and the chosen one is filled', async ({
 });
 
 test('the suggestions are rows, and Ask is a solid block', async ({ page }) => {
-  await page.goto('/work');
+  await page.goto('/work/sentinel-fs');
   await panels['Ask about my work'](page);
   const panel = page.getByRole('dialog', { name: 'Ask about my work' });
   const suggestion = panel.getByRole('button', { name: 'What can you build for my business?' });

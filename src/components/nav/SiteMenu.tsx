@@ -18,14 +18,13 @@ const sections: { dest: Dest; label: string }[] = [
 ];
 
 /**
- * On the homepage every line is an anchor on the page. Elsewhere Work leads to the work page, Contact
- * stays on the page (every page ends with it), and the rest lead back to the homepage's sections.
+ * On the homepage, case studies included, every line is an anchor on the page. Elsewhere (the
+ * missing-page page) they lead back to the homepage's sections.
  */
 function hrefFor(dest: Dest, onHome: boolean): string {
   if (dest === 'home') return '/';
   if (onHome) return dest === 'work' ? '#index' : `#${dest}`;
-  if (dest === 'work') return '/work';
-  return dest === 'contact' ? '#contact' : `/#${dest}`;
+  return dest === 'work' ? '/#index' : `/#${dest}`;
 }
 
 interface Props {

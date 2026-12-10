@@ -10,11 +10,11 @@ for (const motion of ['no-preference', 'reduce'] as const) {
   test.describe(`Opening a project (motion: ${motion})`, () => {
     test.use({ reducedMotion: motion });
 
-    test('a project with a case study opens its case study', async ({ page }) => {
+    test('a project with a case study opens its case study in place, at its own address', async ({ page }) => {
       await page.goto('/');
       await name(page, 'Rowszein’s Delight').click();
       await expect(page).toHaveURL(/\/work\/rowszeins-delight$/);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rowszein’s Delight');
+      await expect(page.getByRole('region', { name: 'Rowszein’s Delight', exact: true })).toBeVisible();
     });
 
     test('a project without one opens in place, steps with Next, and closes back to its name', async ({ page, isMobile }) => {
@@ -70,24 +70,13 @@ for (const motion of ['no-preference', 'reduce'] as const) {
   });
 }
 
-test('the slab takes the case study’s shared name only on the way to it, never while browsing', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Hover is checked on desktop.');
+test('a case study opens in place, and the slab turns to its chapter’s picture', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Desktop layout.');
   await page.goto('/');
-  // React tracks a shared name from when it is given; a name the slab dropped while turning would still
-  // count as mounted, and clash with the case study's when that page opens.
-  await name(page, 'QuickAid').hover();
-  await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'quickaid');
-  await expect(page.locator('[data-slab]')).not.toHaveAttribute('data-morph', /.+/);
-  await page.evaluate(() => {
-    const slab = document.querySelector('[data-slab]')!;
-    new MutationObserver(() => {
-      (window as unknown as { morphs: string[] }).morphs.push(slab.getAttribute('data-morph') ?? '');
-    }).observe(slab, { attributeFilter: ['data-morph'] });
-    (window as unknown as { morphs: string[] }).morphs = [];
-  });
   await name(page, 'QuickAid').click();
   await expect(page).toHaveURL(/\/work\/quickaid$/);
-  expect(await page.evaluate(() => (window as unknown as { morphs: string[] }).morphs)).toContain('work-quickaid');
+  await expect(page.getByRole('region', { name: 'QuickAid', exact: true })).toBeVisible();
+  await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', 'quickaid');
 });
 
 test.describe('An opened project on a sharp screen', () => {

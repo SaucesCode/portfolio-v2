@@ -1,0 +1,64 @@
+.list {
+  display: grid;
+  margin-top: 1.25rem;
+  border-top: 1px solid currentColor;
+}
+
+.open {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.open span {
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+.open:hover span {
+  transform: translateX(0.25rem);
+}
+
+/* The interactive pieces need the whole screen, and the site's own colours. The element in the selector
+   outranks the shared side panel's width, whichever stylesheet loads last. */
+dialog.dialog {
+  --panel-bg: var(--wall);
+  --panel-ink: var(--ink);
+
+  width: 100%;
+}
+
+.title {
+  margin-top: 0.5rem;
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
+}
+
+.body {
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+
+/* The pieces were drawn for the case pages' 90rem column (less its padding); wider screens centre them. */
+.body > * {
+  max-width: 82.5rem;
+  margin-inline: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open span {
+    transition: none;
+  }
+}

@@ -10,7 +10,7 @@ const wordmark = (page: Page) => nav(page).getByRole('link', { name: site.name }
 const ask = (page: Page) => nav(page).getByRole('button', { name: 'Ask about my work' });
 const start = (page: Page) => nav(page).getByRole('link', { name: 'Start a project', exact: true });
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
-const pages = ['/', '/work', '/work/rowszeins-delight', '/not-a-page'];
+const pages = ['/', '/work/rowszeins-delight', '/not-a-page'];
 
 test.describe('The navigation', () => {
   for (const path of pages) {
@@ -26,7 +26,7 @@ test.describe('The navigation', () => {
         expect(box.height).toBeGreaterThanOrEqual(44);
         expect(box.width).toBeGreaterThanOrEqual(44);
       }
-      await expect(page.locator('[class*="pill" i]')).toHaveCount(0);
+      await expect(nav(page).locator('[class*="pill" i]')).toHaveCount(0);
       await expect(page.getByRole('banner')).toHaveCount(0);
       await expect(start(page)).toHaveAttribute('href', new RegExp(`^mailto:${site.email}`));
     });
@@ -35,7 +35,7 @@ test.describe('The navigation', () => {
   test('the bar fits without overlap down to 320px', async ({ page }) => {
     for (const width of [320, 375, 768, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto('/work');
+      await page.goto('/work/sentinel-fs');
       await expect(wordmark(page)).toHaveText(new RegExp(`^${site.name}$`, 'i'), { useInnerText: true });
       const spill = await wordmark(page).evaluate((el) => el.scrollWidth - el.clientWidth);
       expect(spill, `the wordmark keeps inside its own box at ${width}px`).toBeLessThanOrEqual(1);
@@ -49,7 +49,7 @@ test.describe('The navigation', () => {
   });
 
   test('Ask opens the assistant and Start a project opens the form', async ({ page }) => {
-    await page.goto('/work');
+    await page.goto('/work/sentinel-fs');
     await start(page).click();
     await expect(page.getByRole('dialog', { name: 'Start a project' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -82,21 +82,21 @@ test.describe('The navigation', () => {
   });
 
   test('the Close button closes the menu and returns focus', async ({ page }) => {
-    await page.goto('/work');
+    await page.goto('/work/sentinel-fs');
     await wordmark(page).click();
     await menu(page).getByRole('button', { name: 'Close' }).click();
     await expect(menu(page)).toBeHidden();
     await expect(wordmark(page)).toBeFocused();
   });
 
-  test('away from the homepage the menu leads home, to the work page and back to the sections', async ({ page }) => {
-    await page.goto('/work/rowszeins-delight');
+  test('away from the homepage the menu leads home, to the index and back to the sections', async ({ page }) => {
+    await page.goto('/not-a-page');
     await wordmark(page).click();
     await expect(menu(page).getByRole('link')).toHaveText(['Home', 'Work', 'Services', 'Process', 'About', 'Contact']);
     await expect(menu(page).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
-    await expect(menu(page).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/work');
+    await expect(menu(page).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/#index');
     await expect(menu(page).getByRole('link', { name: 'Services' })).toHaveAttribute('href', '/#services');
-    await expect(menu(page).getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#contact');
+    await expect(menu(page).getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/#contact');
   });
 
   test('the menu takes each destination’s colours', async ({ page }) => {
@@ -126,7 +126,7 @@ test.describe('The navigation', () => {
     await expect(menu(page)).toBeHidden();
     await expect(page.locator('#services')).toBeInViewport();
 
-    await page.goto('/work/rowszeins-delight');
+    await page.goto('/not-a-page');
     await wordmark(page).click();
     await menu(page).getByRole('link', { name: 'Process' }).click();
     await expect(page).toHaveURL(/\/#process$/);
@@ -153,11 +153,10 @@ test.describe('The navigation', () => {
     await expect(nav(page)).toHaveCSS('background-color', rgb(projects.find((p) => p.slug === 'kinetix-athletics')!.index.bg));
   });
 
-  test('off the homepage the bar takes the page colour once the page scrolls', async ({ page }) => {
-    await page.goto('/work');
-    await expect(nav(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
-    await expect(nav(page)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  test('a case study’s address is the homepage, with the homepage’s menu', async ({ page }) => {
+    await page.goto('/work/sentinel-fs');
+    await wordmark(page).click();
+    await expect(menu(page).getByRole('link')).toHaveText(['Work', 'Services', 'Process', 'About', 'Contact']);
   });
 });
 
@@ -182,10 +181,10 @@ test.describe('The icon', () => {
     expect(await iconHref(page)).toContain(encodeURIComponent('#e4f06a'));
   });
 
-  test('case studies keep the static icon', async ({ page }) => {
+  test('the missing-page page keeps the static icon', async ({ page }) => {
     await page.goto('/');
     await expect.poll(() => iconHref(page)).toMatch(/^data:/);
-    await page.goto('/work/rowszeins-delight');
+    await page.goto('/not-a-page');
     await expect(page.locator('link[rel="icon"][href^="data:"]')).toHaveCount(0);
     expect(await iconHref(page)).toMatch(/^\/icon\.svg/);
   });
@@ -195,7 +194,7 @@ test.describe('The navigation without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
   test('the wordmark links home', async ({ page }) => {
-    await page.goto('/work');
+    await page.goto('/not-a-page');
     await expect(wordmark(page)).toHaveAttribute('href', '/');
     await wordmark(page).click();
     await expect(page).toHaveURL(/\/$/);

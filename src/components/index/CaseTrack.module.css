@@ -1,0 +1,366 @@
+/*
+ * A case study beside the slab. From tablet width it fills the right of the pinned index frame: a
+ * clipped viewport whose rail of chapters is moved across by scroll (CaseTrack), and a bar with
+ * Return, Next and the chapter count. On phones and without JavaScript the chapters stack.
+ */
+.track {
+  position: absolute;
+  top: 5.5rem;
+  right: var(--pad);
+  bottom: var(--pad);
+  left: 62vw;
+  display: flex;
+  flex-direction: column;
+  color: var(--index-ink);
+}
+
+.viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+}
+
+.rail {
+  display: flex;
+  height: 100%;
+  will-change: transform;
+}
+
+.chapter {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding-right: 2rem;
+  overflow: clip;
+}
+
+.title {
+  font-family: var(--font-sans);
+  font-size: clamp(2rem, 3.4vw, 3.5rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.chapterTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2.4vw, 2.5rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.number {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-stretch: 100%;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.body {
+  max-width: 46ch;
+  margin-top: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.body p + p,
+.body p + ul,
+.body ul + p {
+  margin-top: 0.875rem;
+}
+
+.body > ul:not([class]) {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.body > ul:not([class]) > li {
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.body code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+/* SentinelFS's routes: where a site's downloads go, one per line, in mono. */
+.body [data-routes] {
+  display: grid;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.body [data-routes] li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.kicker {
+  margin-bottom: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lede {
+  font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.facts dt {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.facts > div {
+  padding-top: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: 1.25rem;
+}
+
+.note {
+  margin-top: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+/* The three figures, in the index's wide capitals. */
+.proof {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.proof > div {
+  padding-top: 0.75rem;
+  border-top: 2px solid currentColor;
+}
+
+.proof dt {
+  font-family: var(--font-sans);
+  font-size: clamp(1.75rem, 2.8vw, 3rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+
+.proof dd {
+  max-width: 40ch;
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+
+.counter {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.pill {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 1.125rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--index-ink);
+  color: var(--index-bg);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+.pill:active {
+  transform: scale(0.97);
+}
+
+.track a:focus-visible,
+.track button:focus-visible {
+  outline: 2px solid var(--index-ink);
+  outline-offset: 2px;
+}
+
+/* Short laptop and tablet screens: each chapter still fits its one screen. */
+@media (min-width: 51.25rem) and (max-height: 50rem) {
+  .track {
+    top: 4.5rem;
+  }
+
+  .body {
+    margin-top: 0.875rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .body p + p,
+  .body p + ul,
+  .body ul + p {
+    margin-top: 0.625rem;
+  }
+
+  .body > ul:not([class]) {
+    gap: 0.5rem;
+  }
+
+  .body > ul:not([class]) > li {
+    padding-top: 0.5rem;
+  }
+
+  .chapterTitle {
+    font-size: clamp(1.375rem, 2vw, 2rem);
+  }
+
+  .facts {
+    margin-top: 1rem;
+    gap: 0.5rem 1.25rem;
+  }
+
+  .proof {
+    gap: 0.875rem;
+  }
+
+  .proof dt {
+    font-size: clamp(1.5rem, 2.4vw, 2.5rem);
+  }
+}
+
+/* Phones and no JavaScript: the chapters one under another. */
+@media (max-width: 51.24rem) {
+  .track {
+    position: static;
+    order: 3;
+    margin-top: 2rem;
+  }
+
+  .viewport {
+    overflow: visible;
+  }
+
+  .rail {
+    flex-direction: column;
+    gap: 3.5rem;
+    height: auto;
+  }
+
+  .chapter {
+    padding-right: 0;
+  }
+
+  .bar {
+    position: sticky;
+    bottom: 0;
+    margin-top: 3rem;
+    padding-block: 0.75rem;
+    background: var(--index-bg);
+  }
+}
+
+:global(html:not([data-js])) .track {
+  position: static;
+  margin-top: 2rem;
+}
+
+:global(html:not([data-js])) .viewport {
+  overflow: visible;
+}
+
+:global(html:not([data-js])) .rail {
+  flex-direction: column;
+  gap: 3.5rem;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    transition: none;
+  }
+}
+
+/* Thread & Form's colour tokens: a chip and its value. */
+.body [data-swatches] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.body [data-swatches] li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.body [data-swatches] span {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.body a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* The interactive pieces need JavaScript to open, so without it their chapter is left out. */
+:global(html:not([data-js])) .chapter[data-chapter='try-it'] {
+  display: none;
+}

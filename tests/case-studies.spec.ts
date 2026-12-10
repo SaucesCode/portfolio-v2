@@ -1,56 +1,65 @@
-import { expect, test, type Page } from '@playwright/test';
-import { caseStudies, featuredSoftware, featuredWebsite, getCaseStudy } from '../src/data/projects';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { caseStudies, featuredSoftware, featuredWebsite, getCaseStudy, projects } from '../src/data/projects';
 import { traceSteps } from '../src/data/rowszein-trace';
 import { site } from '../src/data/site';
 import { terms } from '../src/data/terms';
 
 const cases = [
-  { slug: 'rowszeins-delight', cta: 'Need a system tailored to your business?', type: 'SoftwareApplication' },
-  { slug: 'thread-and-form', cta: 'Have a website idea worth building?', type: 'CreativeWork' },
-  { slug: 'quickaid', cta: 'Have data that belongs on a map?', type: 'SoftwareApplication' },
-  { slug: 'this-site', cta: 'Want an assistant like this on your site?', type: 'WebSite' },
+  { slug: 'rowszeins-delight', type: 'SoftwareApplication' },
+  { slug: 'thread-and-form', type: 'CreativeWork' },
+  { slug: 'quickaid', type: 'SoftwareApplication' },
+  { slug: 'this-site', type: 'WebSite' },
+  { slug: 'sentinel-fs', type: 'SoftwareApplication' },
+  { slug: 'siameal-snap', type: 'SoftwareApplication' },
 ].map((entry) => ({ ...entry, project: getCaseStudy(entry.slug) }));
 
-const viewerSlider = (page: Page) =>
-  page.getByRole('slider', { name: `Scroll position in the ${featuredWebsite.title} page` });
+/** Below this width the chapters stack under the slab instead of sliding beside it. */
+const phoneWidth = 820;
+const isStacked = (page: Page) => page.viewportSize()!.width < phoneWidth;
 
-const waitForFullPage = (slider: ReturnType<typeof viewerSlider>) =>
-  expect(slider).toHaveAttribute('aria-disabled', 'false', { timeout: 20_000 });
+/** The open case study: a region named by its title, beside the slab. */
+const study = (page: Page, title: string) => page.getByRole('region', { name: title, exact: true });
+const chapters = (page: Page) => page.locator('[data-chapter]');
+const counter = (page: Page) => page.locator('[data-counter]');
+const pad = (n: number) => String(n).padStart(2, '0');
 
-const tourOf = (page: Page) => page.getByRole('region', { name: `Guided tour of ${featuredSoftware.title}` });
+/** Scrolls the page so chapter `i` of `count` rests beside the slab. */
+const restOnChapter = async (page: Page, i: number) => {
+  await page.evaluate((i) => {
+    const index = document.getElementById('index')!;
+    const count = index.querySelectorAll('[data-chapter]').length;
+    const top = index.getBoundingClientRect().top + scrollY;
+    const span = index.offsetHeight - innerHeight;
+    scrollTo({ top: top + (count > 1 ? (span * i) / (count - 1) : 0), behavior: 'instant' });
+  }, i);
+};
 
-const steps = featuredSoftware.walkthrough!;
+/** Opens one of a case study's interactive pieces from its Try it chapter, the way a reader does. */
+const openTryIt = async (page: Page, slug: string, label: string | RegExp): Promise<Locator> => {
+  await page.goto(`/work/${slug}`);
+  const button = page.locator('[data-chapter="try-it"]').getByRole('button', { name: label });
+  if (!isStacked(page)) {
+    await restOnChapter(page, (await chapters(page).count()) - 1);
+    await expect(button).toBeInViewport();
+  }
+  await button.click();
+  const dialog = page.locator('dialog[open]');
+  await expect(dialog).toBeVisible();
+  return dialog;
+};
 
 const jsonLdGraphs = (page: Page) =>
   page
     .locator('script[type="application/ld+json"]')
     .evaluateAll((scripts) => scripts.map((s) => JSON.parse(s.textContent ?? '{}')['@graph'] ?? []).flat());
 
-/** Collects every view-transition pseudo-element animation with a duration that runs from now on. */
-const recordViewTransitions = (page: Page) =>
-  page.evaluate(() => {
-    const seen = new Set<string>();
-    (window as unknown as { __vt: Set<string> }).__vt = seen;
-    const tick = () => {
-      for (const animation of document.getAnimations()) {
-        const pseudo = (animation.effect as KeyframeEffect | null)?.pseudoElement;
-        // React also adds zero-length helper animations to every transition; those never move anything.
-        const moves = Number(animation.effect?.getComputedTiming().duration) > 0;
-        if (pseudo?.startsWith('::view-transition') && moves) seen.add(pseudo);
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-
-const recordedViewTransitions = (page: Page) =>
-  page.evaluate(() => [...(window as unknown as { __vt: Set<string> }).__vt]);
-
-test.describe('Case studies: content and SEO', () => {
-  for (const { slug, project, cta, type } of cases) {
-    test(`${project.title} loads directly with its own metadata`, async ({ page, request }) => {
+test.describe('Case studies: their own addresses', () => {
+  for (const { slug, project, type } of cases) {
+    test(`${project.title} loads directly, open in the index, with its own metadata`, async ({ page, request }) => {
       const response = await page.goto(project.caseStudy);
       expect(response?.status()).toBe(200);
+      await expect(study(page, project.title).getByRole('heading', { level: 2, name: project.title })).toBeVisible();
+      await expect(page.locator('#index ul[aria-label="Projects"]')).toHaveAttribute('inert', '');
 
       await expect(page).toHaveTitle(new RegExp(`^${project.title}: .+ \\| ${site.name}$`));
       await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.{80,}/);
@@ -66,6 +75,7 @@ test.describe('Case studies: content and SEO', () => {
         expect(image.ok()).toBe(true);
         expect(image.headers()['content-type']).toBe('image/png');
       }
+      await expect(page.locator('meta[property="og:image:alt"]').first()).toHaveAttribute('content', /.{20,}/);
 
       const graph = await jsonLdGraphs(page);
       const types = graph.map((node: { '@type'?: string }) => node['@type']);
@@ -74,58 +84,31 @@ test.describe('Case studies: content and SEO', () => {
       expect(work.name).toBe(project.title);
       const crumbs = graph.find((node: { '@type'?: string }) => node['@type'] === 'BreadcrumbList');
       expect(crumbs.itemListElement.map((item: { name: string }) => item.name)).toEqual(['Work', project.title]);
-      expect(crumbs.itemListElement[0].item).toMatch(/\/work$/);
+      expect(crumbs.itemListElement[0].item).toMatch(/\/#index$/);
       expect(crumbs.itemListElement[1].item).toMatch(new RegExp(`${project.caseStudy}$`));
       const article = graph.find((node: { '@type'?: string }) => node['@type'] === 'Article');
       expect(article.datePublished).toBe(project.caseStudyDates.published);
       expect(article.dateModified).toBe(project.caseStudyDates.updated);
-      await expect(page.locator('meta[property="article:modified_time"]')).toHaveAttribute('content', project.caseStudyDates.updated);
     });
 
-    test(`${project.title} has one h1, ordered headings and described images`, async ({ page }) => {
+    test(`${project.title} reads at a glance first: figures, facts and its links`, async ({ page }) => {
       await page.goto(project.caseStudy);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.title);
-
-      const levels = await page.locator('main h1, main h2, main h3, main h4, footer h2').evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
+      const glance = chapters(page).first();
+      await expect(glance).toBeInViewport();
+      for (const link of project.links) await expect(glance.locator(`a[href="${link.href}"]`)).toBeVisible();
+      await expect(page.locator('[data-chapter="figures"] dl[aria-label="At a glance"] dt')).toHaveCount(3);
+      // Ordered headings: the page's h1, the study's h2, each chapter's h3.
+      const levels = await page.locator('main h1, main h2, main h3').evaluateAll((hs) => hs.filter((h) => !h.closest('dialog')).map((h) => Number(h.tagName[1])));
       expect(levels.filter((level) => level === 1)).toHaveLength(1);
       for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1], `heading ${i}`).toBeLessThanOrEqual(1);
-
-      const images = await page.locator('img').evaluateAll((imgs) => imgs.map((img) => img.getAttribute('alt')));
-      expect(images.every((alt) => alt !== null)).toBe(true);
-      const firstContentImage = page.locator('main figure img').first();
-      await expect(firstContentImage).toHaveAttribute('alt', /.{40,}/);
-    });
-
-    test(`${project.title} ends with its own call to action and links onward`, async ({ page }) => {
-      await page.goto(project.caseStudy);
-      const footer = page.locator('#contact');
-      await expect(footer.getByRole('heading', { level: 2 })).toHaveText(cta);
-      const mailtos = await footer.locator('a[href^="mailto:"]').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
-      expect(mailtos.length).toBeGreaterThanOrEqual(2);
-      for (const href of mailtos) expect(href).toMatch(new RegExp(`^mailto:${site.email}\\?subject=`));
-
-      const other = caseStudies[(caseStudies.indexOf(project) + 1) % caseStudies.length];
-      await expect(page.getByRole('navigation', { name: 'Next case study' }).getByRole('link', { name: new RegExp(other.title) })).toHaveAttribute(
-        'href',
-        other.caseStudy,
-      );
-      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/work');
-      await expect(page.getByRole('navigation', { name: 'Next case study' }).getByRole('link', { name: 'See all work' })).toHaveAttribute('href', '/work');
-      for (const link of project.links) await expect(page.locator(`main a[href="${link.href}"]`).first()).toBeVisible();
-    });
-
-    test(`${project.title} lazy-loads imagery below the hero`, async ({ page }) => {
-      await page.goto(project.caseStudy);
-      const loading = await page.locator('main img').evaluateAll((imgs) => imgs.map((img) => img.getAttribute('loading')));
-      expect(loading[0]).not.toBe('lazy');
-      expect(loading.slice(1).every((value) => value === 'lazy')).toBe(true);
+      expect(await page.locator('img').evaluateAll((imgs) => imgs.every((img) => img.getAttribute('alt') !== null))).toBe(true);
     });
   }
 
-  test('the sitemap lists the homepage, the work page and exactly the case studies that exist', async ({ request }) => {
+  test('the sitemap lists the homepage and exactly the case studies that exist', async ({ request }) => {
     const xml = await (await request.get('/sitemap.xml')).text();
     const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
-    expect(paths.sort()).toEqual(['/', '/work', ...caseStudies.map((p) => p.caseStudy)].sort());
+    expect(paths.sort()).toEqual(['/', ...caseStudies.map((p) => p.caseStudy)].sort());
     for (const path of paths) expect((await request.get(path)).status()).toBe(200);
     for (const project of caseStudies) {
       expect(xml).toContain(`${project.caseStudy}</loc>
@@ -162,125 +145,265 @@ test.describe('Case studies: content and SEO', () => {
       await expect(page.getByRole('main').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
     }
     await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: site.name })).toBeVisible();
-    // The capsule buttons must be styled here too: the 404 route only receives the layout's stylesheet.
     const radius = await page.getByRole('main').getByRole('link', { name: 'Back to the homepage' }).evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
     expect(radius).toBeGreaterThan(20);
   });
 
-  test('no placeholder press quotes or client claims appear', async ({ page }) => {
+  test('no placeholder press quotes or client claims appear, notes included', async ({ page }) => {
     for (const { project } of cases) {
       await page.goto(project.caseStudy);
-      const text = (await page.locator('main').innerText()).toLowerCase();
-      for (const phrase of ['vogue', 'harper', 'awwwards', 'testimonial', 'our client', 'commissioned by']) expect(text, phrase).not.toContain(phrase);
+      const text = ((await study(page, project.title).textContent()) ?? '').toLowerCase();
+      for (const phrase of ['vogue', 'harper', 'awwwards', 'testimonial', 'our client', 'commissioned by']) expect(text, `${project.title}: ${phrase}`).not.toContain(phrase);
     }
   });
 });
 
-test.describe('Case studies: navigation', () => {
-  test('the homepage links to every case study, and back and forward work', async ({ page }) => {
+test.describe('Case studies: opened in place', () => {
+  test('crossing the phone width keeps the study open on the chapter being read', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Starts at a laptop size.');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(featuredSoftware.caseStudy!);
+    // A late chapter: the stacked layout is far shorter, so the old scroll position would land past it.
+    const total = await chapters(page).count();
+    await restOnChapter(page, total - 2);
+    await expect(counter(page)).toHaveText(`${pad(total - 1)} / ${pad(total)}`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(study(page, featuredSoftware.title)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${featuredSoftware.caseStudy}$`));
+    await expect(chapters(page).nth(total - 2)).toBeInViewport();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(study(page, featuredSoftware.title)).toBeVisible();
+    await expect(counter(page)).toHaveText(`${pad(total - 1)} / ${pad(total)}`);
+  });
+
+  test('an open Try it piece stays open across the phone width', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Starts at a laptop size.');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const dialog = await openTryIt(page, 'rowszeins-delight', /Record a sale/);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(dialog).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(study(page, featuredSoftware.title)).toBeVisible();
+  });
+
+  test('a name in the index opens its study, shows its address, and Back and Forward follow it', async ({ page }) => {
+    const first = caseStudies[0];
     await page.goto('/');
     for (const project of caseStudies) {
       await expect(page.locator('#index').getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute('href', project.caseStudy);
     }
-
-    const first = caseStudies[0];
-    const link = page.locator(`#index a[href="${first.caseStudy}"]`);
-    await link.scrollIntoViewIfNeeded();
-    const scrollBefore = await page.evaluate(() => scrollY);
-    await link.click();
+    await page.locator(`#index a[href="${first.caseStudy}"]`).click();
     await expect(page).toHaveURL(new RegExp(`${first.caseStudy}$`));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(first.title);
-    expect(await page.evaluate(() => scrollY)).toBeLessThan(10);
+    await expect(study(page, first.title)).toBeVisible();
+    await expect(counter(page)).toHaveText(new RegExp(`^01 / `));
+    await expect(page.getByRole('button', { name: 'Return' })).toBeFocused();
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
-    await expect(link).toBeInViewport();
-    // Restored at once, not scrolled down to from the top of the page.
-    await page.waitForTimeout(100);
-    expect(Math.abs((await page.evaluate(() => scrollY)) - scrollBefore)).toBeLessThan(40);
+    await expect(study(page, first.title)).toHaveCount(0);
 
     await page.goForward();
     await expect(page).toHaveURL(new RegExp(`${first.caseStudy}$`));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(first.title);
+    await expect(study(page, first.title)).toBeVisible();
   });
 
-  test('keyboard: skip link reaches the case study content', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Keyboard navigation is checked on desktop.');
-    await page.goto(caseStudies[1].caseStudy);
-    await page.keyboard.press('Tab');
-    const skip = page.getByRole('link', { name: 'Skip to main content' });
-    await expect(skip).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#main-content$/);
-    await page.keyboard.press('Tab');
-    const focused = await page.evaluate(() => document.activeElement?.closest('main') !== null);
-    expect(focused).toBe(true);
-  });
-
-  test('following a case study link moves the project frame into place', async ({ page, browserName, isMobile }) => {
-    test.skip(browserName !== 'chromium' || isMobile, 'Checked where view transitions are supported, at desktop size.');
+  test('Return and Escape close the study and give focus back to its name', async ({ page }) => {
+    const project = caseStudies[1];
     await page.goto('/');
-    const link = page.locator(`#index a[href="${caseStudies[0].caseStudy}"]`);
-    await link.scrollIntoViewIfNeeded();
-    // A visitor points at the name first; the frame that travels is the one the slab is showing.
-    await link.hover();
-    await expect(page.locator('[data-slab]')).toHaveAttribute('data-shown', caseStudies[0].slug);
-    await recordViewTransitions(page);
-    await link.click();
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect.poll(() => recordedViewTransitions(page)).toContain(`::view-transition-group(work-${caseStudies[0].slug})`);
+    const name = page.locator(`#index a[href="${project.caseStudy}"]`);
+    await name.click();
+    await expect(study(page, project.title)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(name).toBeFocused();
+
+    await name.click();
+    await page.getByRole('button', { name: 'Return' }).click();
+    await expect(study(page, project.title)).toHaveCount(0);
+    await expect(name).toBeFocused();
   });
 
-  test('with reduced motion, page changes do not animate', async ({ browser, browserName }) => {
-    test.skip(browserName !== 'chromium', 'View transitions are checked in Chromium.');
+  test('Next opens the following case study in its place', async ({ page }) => {
+    const [first, second] = caseStudies;
+    await page.goto(first.caseStudy);
+    await page.getByRole('button', { name: `Next: ${second.title}` }).click();
+    await expect(page).toHaveURL(new RegExp(`${second.caseStudy}$`));
+    await expect(study(page, second.title)).toBeVisible();
+    await expect(counter(page)).toHaveText(/^01 \/ /);
+  });
+
+  test('scrolling moves through every chapter in order, then on to Services', async ({ page }) => {
+    test.skip(isStacked(page), 'Phones stack the chapters; checked below.');
+    await page.goto(featuredSoftware.caseStudy!);
+    const count = await chapters(page).count();
+    expect(count).toBeGreaterThan(4);
+    for (let i = 0; i < count; i++) {
+      await restOnChapter(page, i);
+      await expect(counter(page)).toHaveText(`${pad(i + 1)} / ${pad(count)}`);
+      await expect(chapters(page).nth(i).locator('h2, h3').first()).toBeInViewport();
+    }
+    const shown = await page.locator('[data-slab] img').evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc));
+    expect(shown.some((src) => decodeURIComponent(src).includes('rowszeins-delight'))).toBe(true);
+
+    await page.evaluate(() => scrollBy({ top: innerHeight * 1.2, behavior: 'instant' }));
+    await expect(page).toHaveURL(/\/$/);
+    await expect(study(page, featuredSoftware.title)).toHaveCount(0);
+    await expect(page.locator('#services')).toBeInViewport();
+  });
+
+  test('tabbing to a chapter off to the side brings it into view', async ({ page }) => {
+    test.skip(isStacked(page), 'Keyboard order across the slide is checked on wide screens.');
+    await page.goto(featuredWebsite.caseStudy!);
+    await chapters(page).first().locator('a').first().focus();
+    const last = chapters(page).last();
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab');
+      const inLast = await page.evaluate(() => document.activeElement?.closest('[data-chapter]')?.getAttribute('data-chapter'));
+      if (inLast === 'try-it') break;
+    }
+    const focused = page.locator(':focus');
+    await expect(focused).toBeInViewport();
+    await expect(last).toBeInViewport();
+  });
+
+  test('with reduced motion the chapters change in whole steps, without sliding', async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
-    await page.goto('/');
-    const link = page.locator(`#index a[href="${caseStudies[1].caseStudy}"]`);
-    await link.scrollIntoViewIfNeeded();
-    await recordViewTransitions(page);
-    await link.click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(caseStudies[1].title);
-    await page.waitForTimeout(600);
-    const running = await page.evaluate(() =>
-      document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().activeDuration) > 20).length,
-    );
-    expect(running).toBe(0);
-    const vt = await page.evaluate(() =>
-      [...(window as unknown as { __vt: Set<string> }).__vt].length,
-    );
-    expect(vt).toBe(0);
+    await page.goto(featuredSoftware.caseStudy!);
+    await page.evaluate(() => {
+      const index = document.getElementById('index')!;
+      const count = index.querySelectorAll('[data-chapter]').length;
+      scrollTo({ top: ((index.offsetHeight - innerHeight) * 1.4) / (count - 1), behavior: 'instant' });
+    });
+    await expect
+      .poll(() => page.locator('[data-chapter]').first().locator('..').evaluate((rail) => (rail as HTMLElement).style.transform))
+      .toMatch(/^translate3d\(-(100|200)(\.0+)?%/);
     await context.close();
+  });
+
+  test('the study fits short laptop and tablet screens without cutting off a chapter', async ({ page }) => {
+    test.skip(isStacked(page), 'Wide screens only.');
+    for (const [width, height] of [[1280, 720], [1024, 768], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      for (const project of caseStudies) {
+        await page.goto(project.caseStudy);
+        const cut = await chapters(page).evaluateAll((els) => els.filter((e) => e.scrollHeight - e.clientHeight > 2).map((e) => (e as HTMLElement).dataset.chapter));
+        expect(cut, `${project.title} at ${width}x${height}`).toEqual([]);
+      }
+    }
   });
 });
 
-test.describe('Case studies: responsive', () => {
-  for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
-    test(`no sideways scrolling at ${width}px`, async ({ page, isMobile }) => {
+test.describe('Case studies: full notes', () => {
+  test('beside the slab, the full notes open in a side panel and Escape returns to the link', async ({ page }) => {
+    test.skip(isStacked(page), 'Wide screens.');
+    await page.goto(featuredSoftware.caseStudy!);
+    const i = await chapters(page).evaluateAll((els) => els.findIndex((e) => (e as HTMLElement).dataset.chapter === 'put-together'));
+    await restOnChapter(page, i);
+    const toggle = page.locator('[data-chapter="put-together"] summary');
+    await toggle.click();
+    const notes = page.getByRole('dialog', { name: 'How it is put together: the full notes' });
+    await expect(notes).toBeVisible();
+    await expect(notes.getByRole('table', { name: 'Permissions by role' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(notes).toBeHidden();
+    await expect(toggle).toBeFocused();
+    // Escape closed only the notes, not the study.
+    await expect(study(page, featuredSoftware.title)).toBeVisible();
+  });
+
+  test('on phones the full notes open in place, under the short version', async ({ page }) => {
+    test.skip(!isStacked(page), 'Phones.');
+    await page.goto('/work/quickaid');
+    const chapter = page.locator('[data-chapter="map"]');
+    await chapter.getByText('Read the full notes').click();
+    await expect(chapter.locator('details')).toHaveAttribute('open', '');
+    await expect(chapter.getByText('Signed-in staff see the map')).toBeVisible();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+  });
+});
+
+test.describe('Case studies: phones', () => {
+  for (const width of [320, 360, 390, 430]) {
+    test(`chapters stack with no sideways scrolling at ${width}px`, async ({ page, isMobile }) => {
       test.skip(isMobile, 'Widths are set explicitly.');
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize({ width, height: 844 });
       for (const project of caseStudies) {
         await page.goto(project.caseStudy);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, project.title).toBe(0);
-        const offscreen = await page
-          .locator('main h1, main h2, main h3, main a, main button, footer a')
-          .evaluateAll((els) =>
-            els
-              .filter((el) => el.getBoundingClientRect().width > 0 && !el.classList.contains('sr-only'))
-              .filter((el) => el.getBoundingClientRect().right > innerWidth + 1 || el.getBoundingClientRect().left < -1)
-              .map((el) => el.textContent?.trim().slice(0, 30)),
-          );
-        expect(offscreen, project.title).toEqual([]);
+        const tops = await chapters(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+        for (let i = 1; i < tops.length; i++) expect(tops[i], `${project.title} chapter ${i}`).toBeGreaterThan(tops[i - 1]);
+      }
+    });
+  }
+
+  for (const width of [768, 1024, 1440, 1920]) {
+    test(`nothing reaches past the edge at ${width}px`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'Widths are set explicitly.');
+      await page.setViewportSize({ width, height: 900 });
+      for (const project of caseStudies) {
+        await page.goto(project.caseStudy);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), project.title).toBe(0);
+        const wide = await chapters(page).first().locator('h2').evaluate((h) => h.scrollWidth - h.clientWidth);
+        expect(wide, `${project.title} title`).toBeLessThanOrEqual(1);
       }
     });
   }
 });
 
+test.describe('Case studies without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('every case study renders with all its chapters readable, notes one click away', async ({ page }) => {
+    for (const project of caseStudies) {
+      await page.goto(project.caseStudy);
+      await expect(page.getByRole('heading', { level: 2, name: project.title })).toBeVisible();
+      for (const chapter of await page.locator('[data-chapter]:not([data-chapter="try-it"])').all()) await expect(chapter.locator('h2, h3').first()).toBeVisible();
+      await expect(page.locator('[data-chapter="try-it"]')).toBeHidden();
+    }
+    await page.goto('/work/quickaid');
+    const chapter = page.locator('[data-chapter="map"]');
+    await chapter.getByText('Read the full notes').click();
+    await expect(chapter.getByText('Signed-in staff see the map')).toBeVisible();
+  });
+});
+
+test.describe('Case studies: Try it', () => {
+  test('each piece opens full-screen, and Close returns to its button', async ({ page }) => {
+    const dialog = await openTryIt(page, 'rowszeins-delight', /Record a sale/);
+    await expect(dialog.getByRole('heading', { level: 2, name: 'Try it: record a sale' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('[data-chapter="try-it"]').getByRole('button', { name: /Record a sale/ })).toBeFocused();
+    await expect(study(page, featuredSoftware.title)).toBeVisible();
+  });
+
+  test('the slab, moved aside, leaves the pointer to the study under its old place', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The slab sits beside the study from tablet width.');
+    for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
+      await page.setViewportSize(size);
+      await page.goto('/work/rowszeins-delight');
+      await restOnChapter(page, (await chapters(page).count()) - 1);
+      const buttons = page.locator('[data-chapter="try-it"] li button');
+      await expect(buttons.first()).toBeInViewport();
+      const hits = await buttons.evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }),
+      );
+      expect(hits, `every Try it button takes its own click at ${size.width}×${size.height}`).toEqual(hits.map(() => true));
+    }
+  });
+});
+
 test.describe('Rowszein’s Delight: the sale trace', () => {
   test('every step is readable as text, with its tables and its test', async ({ page }) => {
-    await page.goto('/work/rowszeins-delight');
-    const steps = page.getByRole('region', { name: 'Following one sale through the system' }).locator('ol > li');
+    const dialog = await openTryIt(page, 'rowszeins-delight', /One sale, traced/);
+    const steps = dialog.locator('ol > li');
     await expect(steps).toHaveCount(traceSteps.length);
     for (const [i, step] of traceSteps.entries()) {
       await expect(steps.nth(i).getByRole('heading', { level: 3 })).toHaveText(step.title);
@@ -290,93 +413,53 @@ test.describe('Rowszein’s Delight: the sale trace', () => {
 
   test('the drawing follows the step in the middle of the screen', async ({ page, isMobile }) => {
     test.skip(isMobile, 'The drawing is shown on wide screens.');
-    await page.goto('/work/rowszeins-delight');
-    const steps = page.getByRole('region', { name: 'Following one sale through the system' }).locator('ol > li');
-    // The table in the drawing, not the "Read: Recipe" chip in the step text.
-    const recipe = page.locator('li[data-touch]:has(> span:text-is("Recipe"))');
-    const recipeState = () => recipe.getAttribute('data-touch');
-
+    const dialog = await openTryIt(page, 'rowszeins-delight', /One sale, traced/);
+    const steps = dialog.locator('ol > li');
+    const recipe = dialog.locator('li[data-touch]:has(> span:text-is("Recipe"))');
     await steps.nth(2).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await expect(steps.nth(2)).toHaveAttribute('data-active', 'true');
-    expect(await recipeState()).toBe('none');
-
+    expect(await recipe.getAttribute('data-touch')).toBe('none');
     await steps.nth(3).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await expect(steps.nth(3)).toHaveAttribute('data-active', 'true');
-    expect(await recipeState()).toBe('read');
-  });
-});
-
-test.describe('Case studies without JavaScript', () => {
-  test.use({ javaScriptEnabled: false });
-
-  test('both pages render their full content', async ({ page }) => {
-    for (const project of caseStudies) {
-      await page.goto(project.caseStudy);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.title);
-      await expect(page.locator('#contact a[href^="mailto:"]').first()).toBeVisible();
-    }
-    await page.goto('/work/rowszeins-delight');
-    // The live demo's logic sheet repeats the step titles, hidden from assistive technology; the trace's are headings.
-    for (const step of traceSteps) await expect(page.getByRole('heading', { name: step.title })).toBeVisible();
+    expect(await recipe.getAttribute('data-touch')).toBe('read');
   });
 });
 
 test.describe('QuickAid: where a point on the map comes from', () => {
-  const region = (page: Page) => page.getByRole('region', { name: 'Where a point on the map comes from' });
-
   test('the overview draws every reference point inside the area, with an accessible summary', async ({ page }) => {
-    await page.goto('/work/quickaid');
-    const map = region(page).getByRole('img', { name: /Map of the 168 barangay reference points/ });
+    const dialog = await openTryIt(page, 'quickaid', /reference points/);
+    const map = dialog.getByRole('img', { name: /Map of the 168 barangay reference points/ });
     await expect(map).toBeVisible();
     expect(await map.locator('circle[data-id]').count()).toBe(165);
     await expect(map).toContainText('3 points about');
   });
 
   test('choosing a barangay with the keyboard updates the read-out and the close-up', async ({ page }) => {
-    await page.goto('/work/quickaid');
-    const area = region(page);
-    await expect(area.getByRole('heading', { level: 3, name: 'Bignay 2, Sariaya' })).toBeVisible();
-    const town = area.getByRole('combobox', { name: 'Municipality' });
+    const dialog = await openTryIt(page, 'quickaid', /reference points/);
+    await expect(dialog.getByRole('heading', { level: 3, name: 'Bignay 2, Sariaya' })).toBeVisible();
+    const town = dialog.getByRole('combobox', { name: 'Municipality' });
     await town.focus();
     await town.selectOption('Dolores');
-    const barangay = area.getByRole('combobox', { name: 'Barangay' });
-    await barangay.selectOption({ label: 'Kinabuhayan' });
-    await expect(area.getByRole('heading', { level: 3, name: 'Kinabuhayan, Dolores' })).toBeVisible();
-    await expect(area.getByText(/° N, .*° E/)).toBeVisible();
-    await expect(area.getByRole('img', { name: /Close-up of Kinabuhayan/ }).locator('g circle')).toHaveCount(8);
+    await dialog.getByRole('combobox', { name: 'Barangay' }).selectOption({ label: 'Kinabuhayan' });
+    await expect(dialog.getByRole('heading', { level: 3, name: 'Kinabuhayan, Dolores' })).toBeVisible();
+    await expect(dialog.getByText(/° N, .*° E/)).toBeVisible();
+    await expect(dialog.getByRole('img', { name: /Close-up of Kinabuhayan/ }).locator('g circle')).toHaveCount(8);
   });
 
   test('a far-off reference point explains itself', async ({ page }) => {
-    await page.goto('/work/quickaid');
-    const area = region(page);
-    await area.getByRole('combobox', { name: 'Municipality' }).selectOption('Lucena City');
-    await area.getByRole('combobox', { name: 'Barangay' }).selectOption({ label: 'Barangay 5' });
-    // The geocoder placed this barangay in Manila, roughly 100 km away.
-    await expect(area.getByText(/about \d{2,3} km from Lucena City/)).toBeVisible();
-  });
-});
-
-test.describe('Thread & Form on phones', () => {
-  test('phones get the live demo’s own phone captures, desktops the desktop ones', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Widths are set explicitly.');
-    const sources = () =>
-      page.locator('main picture:not(#preview picture) img').evaluateAll((imgs) => imgs.slice(0, 3).map((img) => (img as HTMLImageElement).currentSrc));
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/work/thread-and-form');
-    await page.locator('main picture:not(#preview picture) img').nth(2).scrollIntoViewIfNeeded();
-    await expect.poll(async () => (await sources()).every((src) => /phone/.test(decodeURIComponent(src)))).toBe(true);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/work/thread-and-form');
-    await page.locator('main picture:not(#preview picture) img').nth(2).scrollIntoViewIfNeeded();
-    await expect.poll(async () => (await sources()).every((src) => /desktop/.test(decodeURIComponent(src)))).toBe(true);
+    const dialog = await openTryIt(page, 'quickaid', /reference points/);
+    await dialog.getByRole('combobox', { name: 'Municipality' }).selectOption('Lucena City');
+    await dialog.getByRole('combobox', { name: 'Barangay' }).selectOption({ label: 'Barangay 5' });
+    await expect(dialog.getByText(/about \d{2,3} km from Lucena City/)).toBeVisible();
   });
 });
 
 test.describe('This site case study', () => {
   test('quotes the owner and never shows prices, limit numbers or internal names', async ({ page }) => {
     await page.goto('/work/this-site');
-    await expect(page.locator('main blockquote')).toContainText('This is what I can build, especially with AI.');
-    const text = (await page.locator('main').innerText()).toLowerCase();
+    const region = study(page, 'This site');
+    await expect(region.locator('blockquote')).toContainText('This is what I can build, especially with AI.');
+    const text = ((await region.textContent()) ?? '').toLowerCase();
     for (const banned of ['₱', 'us$', 'usd', 'assistant:enabled', 'inquiry:enabled', '400 a day', '30 a day', '10 per', '3 an hour', 'per hour']) {
       expect(text, banned).not.toContain(banned);
     }
@@ -384,7 +467,11 @@ test.describe('This site case study', () => {
 
   test('"Ask the assistant" opens the assistant in place and returns focus', async ({ page }) => {
     await page.goto('/work/this-site');
-    const button = page.getByRole('main').getByRole('button', { name: 'Ask the assistant' });
+    const button = page.locator('[data-chapter="assistant"]').getByRole('button', { name: 'Ask the assistant' });
+    if (!isStacked(page)) {
+      const i = await chapters(page).evaluateAll((els) => els.findIndex((e) => (e as HTMLElement).dataset.chapter === 'assistant'));
+      await restOnChapter(page, i);
+    }
     await button.click();
     await expect(page.getByRole('dialog', { name: 'Ask about my work' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -392,8 +479,8 @@ test.describe('This site case study', () => {
   });
 
   test('the question trace names every step and its parts in text', async ({ page }) => {
-    await page.goto('/work/this-site');
-    const steps = page.getByRole('region', { name: 'Following one question through the assistant' }).locator('[data-trace-step]');
+    const dialog = await openTryIt(page, 'this-site', /One question, followed/);
+    const steps = dialog.locator('[data-trace-step]');
     await expect(steps).toHaveCount(6);
     for (const step of await steps.all()) {
       await expect(step.getByRole('heading', { level: 3 })).toBeVisible();
@@ -403,24 +490,23 @@ test.describe('This site case study', () => {
 
   test('the step in the middle of the screen is the active one, even after a jump', async ({ page, isMobile }) => {
     test.skip(isMobile, 'The drawing is shown from large screens up.');
-    await page.goto('/work/this-site');
-    const last = page.locator('[data-trace-step]').last();
+    const dialog = await openTryIt(page, 'this-site', /One question, followed/);
+    const last = dialog.locator('[data-trace-step]').last();
     await last.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await expect(last).toHaveAttribute('data-active', 'true');
-    await expect(page.locator('[data-trace-drawing] [data-part="page"]')).toHaveAttribute('data-on', 'true');
-    await expect(page.locator('[data-trace-drawing] [data-part="model"]')).toHaveAttribute('data-on', 'false');
+    await expect(dialog.locator('[data-trace-drawing] [data-part="page"]')).toHaveAttribute('data-on', 'true');
+    await expect(dialog.locator('[data-trace-drawing] [data-part="model"]')).toHaveAttribute('data-on', 'false');
   });
 
   test('the trace fits a phone without sideways scrolling', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Phone width.');
-    await page.goto('/work/this-site');
-    await page.getByRole('heading', { name: 'Following one question through the assistant' }).scrollIntoViewIfNeeded();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const dialog = await openTryIt(page, 'this-site', /One question, followed/);
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
 
-  test('claims only what the code does', async ({ page }) => {
+  test('claims only what the code does, notes included', async ({ page }) => {
     await page.goto('/work/this-site');
-    const text = await page.locator('body').innerText();
+    const text = (await study(page, 'This site').textContent()) ?? '';
     for (const overstated of [
       'never knows more or less',
       'only if the first is overloaded,',
@@ -439,76 +525,32 @@ test.describe('This site case study', () => {
   });
 });
 
-test.describe('Case studies: interactive pieces', () => {
-  test('the Rowszein case study opens with the guided tour', async ({ page }) => {
-    await page.goto(`${featuredSoftware.caseStudy}#tour`);
-    const tour = tourOf(page);
-    await expect(tour).toBeVisible();
-    await expect(tour.getByText(`01 / ${String(steps.length).padStart(2, '0')}`)).toBeVisible();
-    await tour.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(tour.getByText(`02 / ${String(steps.length).padStart(2, '0')}`)).toBeVisible();
+test.describe('The work page was retired', () => {
+  test('/work sends visitors to the homepage', async ({ page }) => {
+    const response = await page.goto('/work');
+    expect(response?.url()).toMatch(/\/$/);
   });
 
-  test('the Thread & Form case study opens with the full-length preview', async ({ page }) => {
-    await page.goto(`${featuredWebsite.caseStudy}#preview`);
-    await waitForFullPage(viewerSlider(page));
-  });
-
-  test('each case study names its interactive piece before showing it, in reading and focus order', async ({ page }) => {
-    for (const [project, id] of [[featuredSoftware, 'tour'], [featuredWebsite, 'preview']] as const) {
-      await page.goto(`${project.caseStudy}#${id}`);
-      const order = await page.locator(`#${id}`).evaluate((section) => {
-        const title = section.querySelector('h2')!;
-        const work = section.querySelector('[aria-label^="Guided tour of"], [aria-label^="Full-page preview of"]')!;
-        return title.compareDocumentPosition(work) & Node.DOCUMENT_POSITION_FOLLOWING ? 'title first' : 'work first';
-      });
-      expect(order, id).toBe('title first');
-    }
-  });
-
-  test('the live demo comes right after the page header, then the piece', async ({ page }) => {
-    for (const [project, id] of [[featuredSoftware, 'tour'], [featuredWebsite, 'preview']] as const) {
-      await page.goto(project.caseStudy!);
-      const before = await page.locator(`#${id}`).evaluate((section) => {
-        const demo = section.previousElementSibling;
-        return [demo?.id, demo?.previousElementSibling?.tagName];
-      });
-      expect(before, id).toEqual(['try', 'HEADER']);
-    }
-  });
-
-  test('the tour fits on common laptop screens without scrolling to reach its controls', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Laptop and desktop heights.');
-    for (const [width, height] of [[1024, 768], [1280, 720], [1280, 800], [1366, 768], [1440, 900], [1536, 864], [1920, 1080]]) {
-      await page.setViewportSize({ width, height });
-      await page.goto(`${featuredSoftware.caseStudy}#tour`);
-      await expect(tourOf(page)).toBeVisible();
-      const stageWidth = await page.locator('[aria-label^="Guided tour of"] [tabindex="0"]').evaluate((el) => el.getBoundingClientRect().width);
-      expect(stageWidth, `tour screen width at ${width}x${height}`).toBeGreaterThan(600);
-      const tourOverflow = await page.evaluate(() => {
-        const header = document.querySelector('nav[aria-label="Site"]')!.getBoundingClientRect().height;
-        const tour = document.querySelector('[aria-label^="Guided tour of"]')!;
-        const nav = tour.querySelector('nav')!;
-        return nav.getBoundingClientRect().bottom - tour.getBoundingClientRect().top - (innerHeight - header);
-      });
-      expect(tourOverflow, `tour controls at ${width}x${height}`).toBeLessThanOrEqual(0);
-    }
+  test('an old link to one project opens it in the homepage index', async ({ page }) => {
+    const project = projects.find((p) => !p.caseStudy)!;
+    await page.goto(`/work#work-${project.slug}`);
+    await expect(page).toHaveURL(new RegExp(`/#work-${project.slug}$`));
+    await expect(page.getByRole('region', { name: project.title })).toBeVisible();
   });
 });
 
 test.describe('Rowszein’s Delight: the guided tour', () => {
-  test('moves through steps with buttons and the keyboard', async ({ page }) => {
-    await page.goto(`${featuredSoftware.caseStudy}#tour`);
-    const tour = tourOf(page);
-    const caption = tour.getByRole('heading', { level: 4 });
+  const steps = featuredSoftware.walkthrough!;
+  const openTour = async (page: Page) => (await openTryIt(page, 'rowszeins-delight', /The guided tour/)).getByRole('region', { name: `Guided tour of ${featuredSoftware.title}` });
 
+  test('moves through steps with buttons and the keyboard', async ({ page }) => {
+    const tour = await openTour(page);
+    const caption = tour.getByRole('heading', { level: 4 });
     await expect(caption).toHaveText(steps[0].title);
     await expect(tour.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    // The step that follows is named beside the counter, not inside the button.
     await expect(tour.getByText(`Up next: ${steps[1].title}`)).toBeVisible();
     const next = tour.getByRole('button', { name: 'Next', exact: true });
-    const height = (await next.boundingBox())!.height;
-    expect(height).toBeLessThanOrEqual(48);
+    expect((await next.boundingBox())!.height).toBeLessThanOrEqual(48);
     await next.click();
     await expect(caption).toHaveText(steps[1].title);
 
@@ -520,26 +562,21 @@ test.describe('Rowszein’s Delight: the guided tour', () => {
     await expect(caption).toHaveText(steps.at(-2)!.title);
     await page.keyboard.press('Home');
     await expect(caption).toHaveText(steps[0].title);
-
     await expect(tour.getByText('Demonstration data')).toBeVisible();
   });
 
   test('steps are arranged as a sequence around the current one', async ({ page }) => {
-    await page.goto(`${featuredSoftware.caseStudy}#tour`);
-    const tour = tourOf(page);
+    const tour = await openTour(page);
     await tour.getByRole('button', { name: 'Next' }).click();
     await tour.getByRole('button', { name: 'Next' }).click();
     const positions = await tour.locator('[data-pos]').evaluateAll((els) => els.map((el) => el.getAttribute('data-pos')));
-    const steps = featuredSoftware.walkthrough!.length;
-    expect(positions).toEqual(['before', 'before', 'current', ...Array<string>(steps - 3).fill('after')]);
+    expect(positions).toEqual(['before', 'before', 'current', ...Array<string>(steps.length - 3).fill('after')]);
   });
 
   test('shows one step at a time, with progress segments that jump and a note that opens', async ({ page }) => {
-    await page.goto(`${featuredSoftware.caseStudy}#tour`);
-    const tour = tourOf(page);
-    // Only the current step's title is on screen: no list of every step.
+    const tour = await openTour(page);
     for (const later of steps.slice(2)) await expect(tour.getByText(later.title, { exact: true })).toHaveCount(0);
-    await expect(tour.getByText(`01 / ${String(steps.length).padStart(2, '0')}`)).toBeVisible();
+    await expect(tour.getByText(`01 / ${pad(steps.length)}`)).toBeVisible();
     const segment = tour.getByRole('button', { name: `Go to step 4: ${steps[3].title}` });
     await segment.click();
     await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[3].title);
@@ -549,8 +586,7 @@ test.describe('Rowszein’s Delight: the guided tour', () => {
   });
 
   test('the last step offers to start again', async ({ page }) => {
-    await page.goto(`${featuredSoftware.caseStudy}#tour`);
-    const tour = tourOf(page);
+    const tour = await openTour(page);
     await tour.getByRole('button', { name: `Go to step ${steps.length}: ${steps.at(-1)!.title}` }).click();
     await tour.getByRole('button', { name: 'Start again' }).click();
     await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[0].title);
@@ -558,8 +594,7 @@ test.describe('Rowszein’s Delight: the guided tour', () => {
 
   test('swipes between steps on touch screens', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Swipe is a touch interaction.');
-    await page.goto(`${featuredSoftware.caseStudy}#tour`);
-    const tour = tourOf(page);
+    const tour = await openTour(page);
     const stage = tour.locator('[tabindex="0"]');
     const box = (await stage.boundingBox())!;
     const y = box.y + box.height / 2;
@@ -567,15 +602,29 @@ test.describe('Rowszein’s Delight: the guided tour', () => {
     await stage.dispatchEvent('pointerup', { pointerType: 'touch', clientX: box.x + box.width * 0.2, clientY: y });
     await expect(tour.getByRole('heading', { level: 4 })).toHaveText(steps[1].title);
   });
+
+  test('the tour’s controls fit on common laptop screens without scrolling', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Laptop and desktop heights.');
+    for (const [width, height] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      const tour = await openTour(page);
+      expect(await tour.locator('[tabindex="0"]').evaluate((el) => el.getBoundingClientRect().width), `${width}x${height}`).toBeGreaterThan(600);
+      await expect(tour.locator('nav'), `${width}x${height}`).toBeInViewport();
+    }
+  });
 });
 
 test.describe('Thread & Form: the full-length preview', () => {
-  test('responds to the keyboard', async ({ page }) => {
-    await page.goto(`${featuredWebsite.caseStudy}#preview`);
-    const slider = viewerSlider(page);
+  const openViewer = async (page: Page) => {
+    const dialog = await openTryIt(page, 'thread-and-form', /The whole front page/);
+    const slider = dialog.getByRole('slider', { name: `Scroll position in the ${featuredWebsite.title} page` });
     await slider.scrollIntoViewIfNeeded();
-    await waitForFullPage(slider);
+    await expect(slider).toHaveAttribute('aria-disabled', 'false', { timeout: 20_000 });
+    return { dialog, slider };
+  };
 
+  test('responds to the keyboard', async ({ page }) => {
+    const { slider } = await openViewer(page);
     await slider.focus();
     await page.keyboard.press('End');
     await expect(slider).toHaveAttribute('aria-valuetext', 'Bottom of the page');
@@ -585,11 +634,7 @@ test.describe('Thread & Form: the full-length preview', () => {
 
   test('can be dragged with a mouse without selecting text', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Mouse drag is a desktop interaction.');
-    await page.goto(`${featuredWebsite.caseStudy}#preview`);
-    const slider = viewerSlider(page);
-    await slider.scrollIntoViewIfNeeded();
-    await waitForFullPage(slider);
-
+    const { slider } = await openViewer(page);
     const rail = (await slider.boundingBox())!;
     await page.mouse.move(rail.x + rail.width / 2, rail.y + 10);
     await page.mouse.down();
@@ -603,23 +648,16 @@ test.describe('Thread & Form: the full-length preview', () => {
     const requested: string[] = [];
     page.on('request', (req) => {
       const url = decodeURIComponent(req.url());
-      if (url.includes(`/work/${featuredWebsite.slug}/`)) requested.push(url);
+      if (/(desktop|phone)-full/.test(url)) requested.push(url);
     });
-    await page.goto(`${featuredWebsite.caseStudy}#preview`);
-    const slider = viewerSlider(page);
-    await slider.scrollIntoViewIfNeeded();
-    await waitForFullPage(slider);
-
-    const pressed = page
-      .locator('#preview')
-      .getByRole('button', { name: isMobile ? 'Phone' : 'Desktop', exact: true });
-    await expect(pressed).toHaveAttribute('aria-pressed', 'true');
+    const { dialog } = await openViewer(page);
+    await expect(dialog.getByRole('button', { name: isMobile ? 'Phone' : 'Desktop', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect(requested.some((url) => url.includes(isMobile ? 'desktop-full' : 'phone-full'))).toBe(false);
   });
 
   test('auto-scroll is hidden when the visitor prefers reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`${featuredWebsite.caseStudy}#preview`);
-    await expect(page.getByRole('button', { name: 'Auto-scroll' })).toBeHidden();
+    const { dialog } = await openViewer(page);
+    await expect(dialog.getByRole('button', { name: 'Auto-scroll' })).toBeHidden();
   });
 });

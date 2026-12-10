@@ -83,7 +83,7 @@ export function caseStudyJsonLd(project: CaseStudyProject, copy: CaseCopy, work:
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Work', item: `${baseUrl}/work` },
+          { '@type': 'ListItem', position: 1, name: 'Work', item: `${baseUrl}/#index` },
           { '@type': 'ListItem', position: 2, name: project.title, item: url },
         ],
       },
