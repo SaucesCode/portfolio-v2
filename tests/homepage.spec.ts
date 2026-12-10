@@ -132,6 +132,16 @@ test.describe('Identity and SEO', () => {
     }
   });
 
+  // IndexNow (Bing and others) checks the key in a ping against a file of that name at the site's root.
+  test('serves its IndexNow key at the root', async ({ request }) => {
+    const { readdirSync } = await import('node:fs');
+    const keys = readdirSync('public').filter((name) => /^[0-9a-f]{32}\.txt$/.test(name));
+    expect(keys).toHaveLength(1);
+    const response = await request.get(`/${keys[0]}`);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toBe(keys[0].replace('.txt', ''));
+  });
+
   test('llms.txt points to the full text', async ({ request }) => {
     expect(await (await request.get('/llms.txt')).text()).toContain(`${site.url}/llms-full.txt`);
   });

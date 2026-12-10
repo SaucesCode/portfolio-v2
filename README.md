@@ -92,6 +92,7 @@ Generated at build time from the data above:
 - Canonical URLs, Open Graph and Twitter tags, descriptions within 160 characters, and a social image for every page
 - `sitemap.xml` with last-updated dates, and `robots.txt`
 - JSON-LD: `Person` (with place, languages, schools, credentials, award and services offered), `ProfilePage`, `WebSite`, an `ItemList` of all work, an `FAQPage` of the working terms, and for each case study an `Article`, the work it describes, its source code and a breadcrumb
+- IndexNow: after a deploy that changes what pages say, `npm run indexnow` tells Bing and the other IndexNow engines to crawl every page in the sitemap again (the key is the 32-character `.txt` file in `public/`)
 - [`/llms.txt`](https://www.saucescode.xyz/llms.txt), a plain-text map of the site for language models, and [`/llms-full.txt`](https://www.saucescode.xyz/llms-full.txt) with every case study in full
 
 ## Testing
