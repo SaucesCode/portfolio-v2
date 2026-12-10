@@ -124,16 +124,6 @@
       opacity var(--dur-component) var(--ease-out);
   }
 
-  /* At Contact the choices are inline, so the card steps aside and the page reads to the end. */
-  .layer[data-at-contact] {
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      background-color 450ms var(--ease-in-out),
-      opacity var(--dur-component) var(--ease-in),
-      visibility 0s var(--dur-component);
-  }
-
   .rig {
     display: contents;
   }

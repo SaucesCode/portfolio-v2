@@ -23,6 +23,7 @@ export function ContactChoices({ mirror }: { mirror?: boolean }) {
     return (
       <div className={styles.mirror} aria-hidden>
         <p className={styles.mirrorQuestion}>{QUESTION}</p>
+        <p className={styles.mirrorPointer}>Choose one below ↓</p>
         <div className={styles.mirrorList}>
           {needs.map((need) => (
             <button

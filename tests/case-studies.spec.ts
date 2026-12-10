@@ -498,6 +498,24 @@ test.describe('Case studies: Try it', () => {
     await expect(dialog).toHaveCSS('color', rgb(featuredSoftware.index.ink));
   });
 
+  // The glide once faded and slid the very box the study moves aside, and on finishing put it back
+  // over the text: a new chapter's picture must change in place, beside the study.
+  test('a new chapter changes the picture where the slab stands, beside the study', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The slab sits beside the study from tablet width.');
+    await page.goto('/work/sentinel-fs');
+    const stage = page.locator('[data-slab] [data-stage]');
+    const centre = async () => {
+      const box = (await stage.boundingBox())!;
+      return (box.x + box.width / 2) / page.viewportSize()!.width;
+    };
+    await expect.poll(centre).toBeLessThan(0.5);
+    for (let i = 0; i < 3; i++) {
+      await page.locator('[data-case] [data-bar]').getByRole('button', { name: /Next chapter/ }).click();
+      await page.waitForTimeout(900);
+      expect(await centre(), `after chapter ${i + 2}`).toBeLessThan(0.5);
+    }
+  });
+
   test('the slab, moved aside, leaves the pointer to the study under its old place', async ({ page, isMobile }) => {
     test.skip(isMobile, 'The slab sits beside the study from tablet width.');
     for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {

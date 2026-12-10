@@ -5,6 +5,7 @@ import { phases } from '../src/data/terms';
 import { site } from '../src/data/site';
 import { needs } from '../src/lib/inquiry/rules';
 import { closingPalette, processPalettes } from '../src/lib/scroll-index/lines';
+import { readSideOn, watchSideOn } from './fixtures/side-on';
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 const paletteOf = (slug: string) => projects.find((p) => p.slug === slug)!.index;
@@ -305,11 +306,14 @@ test.describe('Contact: the first question', () => {
     await expect(radio(page, needs.at(-1)!.id)).toBeChecked();
   });
 
-  test('on phones the card steps aside at Contact and the choices are inline', async ({ page, isMobile }) => {
+  test('on phones the card stays at Contact, asking the question, and the choices are inline under it', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Phones only.');
     await page.goto('/');
     await atBand(page, 'contact');
-    await expect(page.locator('[data-stage-layer]')).toHaveCSS('opacity', '0');
+    await expect(page.locator('[data-stage-layer]')).toHaveCSS('opacity', '1');
+    await expect(face(page)).toContainText('What do you need?');
+    // The card asks; the choices themselves are the full-size buttons in the page, not drawn twice.
+    await expect(face(page).getByText(needs[0].label)).toBeHidden();
     const group = page.getByRole('group', { name: 'What do you need?' });
     await expect(group).toBeVisible();
     await group.getByRole('button', { name: 'A WordPress site' }).tap();
@@ -355,17 +359,6 @@ test.describe('The compass', () => {
     }
     await compass(page).getByRole('link', { name: 'About' }).click();
     await expect(page.locator('#about')).toBeInViewport();
-  });
-
-  test('the slab turns to face the text from whichever side it is on', async ({ page }) => {
-    await page.goto('/');
-    const turn = () =>
-      page.locator('[data-tilt]').evaluate((el) => Number(/rotateY\((-?[\d.]+)deg\)/.exec((el as HTMLElement).style.transform)?.[1] ?? NaN));
-    await expect(page.locator('[data-stage-layer]')).toHaveAttribute('data-side', 'right');
-    await expect.poll(turn).toBeLessThan(-6);
-    await atBand(page, `service:${services[0].id}`);
-    await expect(page.locator('[data-stage-layer]')).toHaveAttribute('data-side', 'left');
-    await expect.poll(turn).toBeGreaterThan(6);
   });
 
   test('at Contact the slab holds still, but keeps a slight turn so it reads as the same slab', async ({ page }) => {
@@ -445,6 +438,60 @@ test.describe('The compass', () => {
     const at = (i: number) => ticks.nth(i).evaluate((el) => ['x1', 'y1', 'x2', 'y2'].map((a) => Number(el.getAttribute(a))));
     expect(await at(0)).toEqual([59.7, 120.55, 43.94, 117.77]);
     expect(await at(32)).toEqual([280.3, 120.55, 296.06, 117.77]);
+  });
+});
+
+// Lines pass quickly, and turning the slab over and swinging it for every one was too much: the
+// face glides instead, at one fixed angle, on every screen.
+test.describe('The slab, calm', () => {
+  const tilt = (page: Page) => page.locator('[data-stage-layer] [data-tilt]');
+  const turnOf = (page: Page) => tilt(page).evaluate((el) => Math.round(Math.asin(new DOMMatrix(getComputedStyle(el).transform).m13) * (180 / Math.PI)));
+
+  test('holds a steady angle, without floating, set back on the edge nearest the text', async ({ page, isMobile }) => {
+    await page.goto('/');
+    await expect.poll(() => tilt(page).evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
+    const first = await turnOf(page);
+    expect(Math.abs(first)).toBeGreaterThanOrEqual(3);
+    expect(Math.abs(first)).toBeLessThanOrEqual(8);
+    await atBand(page, `service:${services[0].id}`);
+    await expect(page.locator('[data-stage-layer]')).toHaveAttribute('data-side', 'left');
+    await page.waitForTimeout(600);
+    expect(await tilt(page).evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
+    // From tablet width the slab has crossed to the left, so it now faces right; a phone's card stays put.
+    expect(await turnOf(page)).toBe(isMobile ? first : -first);
+  });
+
+  // A picture drawn on a layer of its own ignores its face's hidden back unless it hides its own:
+  // the new picture on the turned-away face then flashed through, mirrored, just before a change.
+  test('a turned-away picture never shows through, mirrored', async ({ page }) => {
+    await page.goto('/');
+    const sides = await page.locator('[data-slab] [data-face] *').evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).backfaceVisibility))]);
+    expect(sides).toEqual(['hidden']);
+    // Fading the spin itself would flatten it and show its back the same way; the glide fades the stage.
+    await page.evaluate(() => {
+      const spin = document.querySelector<HTMLElement>('[data-slab] [data-spin]')!;
+      const w = window as unknown as { faded: boolean };
+      w.faded = false;
+      const until = performance.now() + 2500;
+      const look = () => {
+        if (getComputedStyle(spin).opacity !== '1') w.faded = true;
+        if (performance.now() < until) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await atBand(page, 'service:backend');
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => (window as unknown as { faded: boolean }).faded)).toBe(false);
+  });
+
+  test('a new line glides its face in rather than turning the card over', async ({ page }) => {
+    await page.goto('/');
+    await atBand(page, 'service:wordpress');
+    await page.waitForTimeout(700);
+    await watchSideOn(page);
+    await atBand(page, 'service:backend');
+    await page.waitForTimeout(700);
+    expect(await readSideOn(page)).toBeLessThan(0.05);
   });
 });
 

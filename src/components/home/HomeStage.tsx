@@ -76,11 +76,9 @@ export function HomeStage() {
   const warm = useIdleMount();
   useLiveFavicon(line.palette);
   const shown = shownFor(line, turned, faces.github);
-  // The first question is read and clicked, so the slab holds still and square to the screen there.
-  const atContact = line.face.kind === 'contact';
 
   return (
-    <div className={styles.layer} data-stage-layer data-side={slabSide[line.section]} data-at-contact={atContact || undefined}>
+    <div className={styles.layer} data-stage-layer data-side={slabSide[line.section]}>
       {/* The slab and the compass under it cross the page together when the slab changes sides. */}
       <div className={styles.rig} data-slab-rig>
         <Slab
@@ -88,7 +86,6 @@ export function HomeStage() {
           target={shown.target}
           preload={line.key === `project:${projects[0].slug}`}
           quiet={indexOpen}
-          still={atContact}
           facing={slabSide[line.section] === 'left' ? 'right' : 'left'}
           turn={shown.turnLabel ? { label: shown.turnLabel, pressed: turned, onTurn: () => setTurned(!turned) } : undefined}
         >

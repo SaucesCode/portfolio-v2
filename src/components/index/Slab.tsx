@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom';
 import type { Shot } from '@/data/projects';
 import { cn } from '@/lib/utils';
-import { flipSlab, prefersReducedMotion, startTilt } from './motion';
+import { flipSlab, glideSlab, prefersReducedMotion } from './motion';
 import styles from './Slab.module.css';
 
 /**
@@ -92,9 +92,7 @@ interface Props {
   turn?: { label: string; pressed: boolean; onTurn: () => void };
   /** While a project is open the slab is grown, and the caption and turn-over step back and cannot be reached. */
   quiet?: boolean;
-  /** The slab stops floating and turns nearly square to the screen, for a face that is read and clicked. */
-  still?: boolean;
-  /** Which way the slab's face looks: toward the text, so away from the side of the page it is on. */
+  /** Which way the face looks: toward the text, so the edge nearest the text is the one set back. */
   facing?: 'left' | 'right';
 }
 
@@ -103,14 +101,13 @@ interface Props {
  * slab turns half a revolution to it; targets that arrive mid-turn wait, and only the latest is
  * shown when the turn lands. With reduced motion the faces cross-fade instead.
  */
-export function Slab({ target, preload, className, children, turn, quiet, still, facing = 'left' }: Props) {
+export function Slab({ target, preload, className, children, turn, quiet, facing = 'left' }: Props) {
   const [sides, setSides] = useState<Record<Side, SlabTarget>>({ front: target, back: target });
   const [visible, setVisible] = useState<Side>('front');
   const spinRef = useRef<HTMLDivElement>(null);
-  const tiltRef = useRef<HTMLDivElement>(null);
-  const run = useRef({ sides, visible: 'front' as Side, angle: 0, busy: false, latest: target });
-
-  useEffect(() => (still ? undefined : startTilt(tiltRef.current!)), [still]);
+  const glideRef = useRef<HTMLDivElement>(null);
+  // `turning`: the visitor pressed Turn over, the one change that turns the slab over rather than gliding.
+  const run = useRef({ sides, visible: 'front' as Side, angle: 0, busy: false, latest: target, turning: false });
 
   const advance = useCallback(async () => {
     const state = run.current;
@@ -125,7 +122,10 @@ export function Slab({ target, preload, className, children, turn, quiet, still,
       if (!prefersReducedMotion()) {
         await imageReady(spinRef.current?.querySelector<HTMLImageElement>(`[data-face="${hidden}"] img`));
         state.angle += next.order >= showing.order ? 180 : -180;
-        await flipSlab(spinRef.current!, state.angle);
+        const spin = spinRef.current!;
+        if (state.turning) await flipSlab(spin, state.angle);
+        else await glideSlab(glideRef.current!, spin, state.angle);
+        state.turning = false;
       }
       state.visible = hidden;
       setVisible(hidden);
@@ -142,9 +142,11 @@ export function Slab({ target, preload, className, children, turn, quiet, still,
   }, [target.key, advance]);
 
   return (
-    <div className={cn(styles.slab, still && styles.still, className)} data-slab data-quiet={quiet || undefined} data-shown={sides[visible].slug}>
+    <div className={cn(styles.slab, className)} data-slab data-quiet={quiet || undefined} data-shown={sides[visible].slug}>
         <div className={styles.stage} data-stage>
-          <div ref={tiltRef} className={styles.tilt} data-tilt data-facing={facing}>
+          {/* Its own layer for the glide: the stage itself is moved and grown while a project is open. */}
+          <div ref={glideRef} className={styles.glide}>
+          <div className={styles.tilt} data-tilt data-facing={facing}>
             <div ref={spinRef} className={styles.spin} data-spin>
               <Face face={sides.front.face} side="front" visible={visible === 'front'} preload={preload} grown={quiet} />
               <Face face={sides.back.face} side="back" visible={visible === 'back'} grown={quiet} />
@@ -155,11 +157,21 @@ export function Slab({ target, preload, className, children, turn, quiet, still,
             </div>
           </div>
           <div className={styles.shadow} aria-hidden />
+          </div>
         </div>
       <div className={styles.foot} data-slab-foot inert={quiet}>
         {children}
         {turn && (
-          <button type="button" className={styles.turn} aria-label={turn.label} aria-pressed={turn.pressed} onClick={turn.onTurn}>
+          <button
+            type="button"
+            className={styles.turn}
+            aria-label={turn.label}
+            aria-pressed={turn.pressed}
+            onClick={() => {
+              run.current.turning = true;
+              turn.onTurn();
+            }}
+          >
             Turn over
           </button>
         )}

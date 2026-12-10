@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readSideOn, watchSideOn } from './fixtures/side-on';
 
 const index = (page: Page) => page.locator('#index');
 const slab = (page: Page) => page.locator('[data-slab]');
@@ -20,20 +21,26 @@ test.describe('Project index motion', () => {
     await expect(slab(page)).toHaveAttribute('data-shown', 'nexus-ai');
   });
 
-  test('the slab flips to a new project', async ({ page }) => {
+  test('the slab glides to a new project, without turning over', async ({ page }) => {
     await page.goto('/');
+    await watchSideOn(page);
     await row(page, 'quickaid').hover();
     await expect(slab(page)).toHaveAttribute('data-shown', 'quickaid');
-    const transform = await slab(page).locator('[data-spin]').evaluate((el) => el.style.transform);
-    expect(transform).toMatch(/rotateY\(-?180deg\)/);
+    await page.waitForTimeout(700);
+    expect(await readSideOn(page)).toBeLessThan(0.05);
   });
 
   test('a slab with a second screen turns over to show it, and back', async ({ page }) => {
     await page.goto('/');
     await row(page, 'rowszeins-delight').hover();
     const turn = page.getByRole('button', { name: 'Turn over: another screen from Rowszein’s Delight' });
+    await page.waitForTimeout(700);
+    // Asked for in so many words, so this one does turn the slab over.
+    await watchSideOn(page);
     await turn.click();
     await expect(shownImage(page)).toHaveAttribute('src', /record-sale/);
+    await page.waitForTimeout(700);
+    expect(await readSideOn(page)).toBeGreaterThan(0.9);
     await turn.click();
     await expect(shownImage(page)).toHaveAttribute('src', /recipes/);
     await row(page, 'thread-and-form').hover();

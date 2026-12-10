@@ -1,4 +1,4 @@
-import { animate, stagger } from 'animejs';
+import { animate, stagger, utils } from 'animejs';
 
 /** Read at call time, so a visitor who changes the setting mid-visit is respected. */
 export const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,6 +29,23 @@ export function flipSlab(spin: HTMLElement, toDegrees: number): Promise<void> {
       onComplete,
     }),
   );
+}
+
+/**
+ * Changes the face without turning the slab over: the shown face slips up and out, the slab is set
+ * round to `toDegrees` while nothing shows, and the new face rises in. Lines pass quickly, and a
+ * half turn for each was too much; a turn is kept for when the visitor asks to turn it over.
+ */
+export async function glideSlab(layer: HTMLElement, spin: HTMLElement, toDegrees: number): Promise<void> {
+  // A flat layer around the slab moves and fades, never the spin: fading a 3D element flattens it,
+  // and its turned-away face would then show through mirrored. Nor the stage, which openPanel moves.
+  await done((onComplete) => animate(layer, { opacity: 0, translateY: -12, duration: 160, ease: 'inQuad', onComplete }));
+  utils.set(spin, { rotateY: toDegrees });
+  utils.set(layer, { translateY: 18 });
+  await done((onComplete) => animate(layer, { opacity: 1, translateY: 0, duration: 280, ease: 'outQuart', onComplete }));
+  await nextFrame();
+  layer.style.removeProperty('opacity');
+  layer.style.removeProperty('transform');
 }
 
 /**
@@ -104,52 +121,6 @@ export function swingNeedle(needle: SVGGElement, degrees: number): void {
   });
   state.stop = () => animation.pause();
   needles.set(needle, state);
-}
-
-/** How far the slab turns at rest, toward the side its face looks to. */
-const RESTING_TURN = 14;
-
-/**
- * The slab leans toward the pointer and floats slowly. It faces the way `target.dataset.facing`
- * says (toward the text), easing round when that changes. Runs only while `target` is on screen;
- * returns a function that stops it and puts the slab back at rest.
- */
-export function startTilt(target: HTMLElement): () => void {
-  if (prefersReducedMotion()) return () => {};
-  const canHover = window.matchMedia('(hover: hover)').matches;
-  const pointer = { x: 0, y: 0 };
-  const now = { x: 0, y: 0 };
-  const restingTurn = () => (target.dataset.facing === 'right' ? RESTING_TURN : -RESTING_TURN);
-  let turn = restingTurn();
-  let frame = 0;
-  let visible = false;
-
-  const onMove = (event: PointerEvent) => {
-    pointer.x = event.clientX / innerWidth - 0.5;
-    pointer.y = event.clientY / innerHeight - 0.5;
-  };
-  const tick = (time: number) => {
-    now.x += (pointer.x - now.x) * 0.06;
-    now.y += (pointer.y - now.y) * 0.06;
-    turn += (restingTurn() - turn) * 0.06;
-    const float = Math.sin(time / 1100) * 6;
-    target.style.transform = `translateY(${float.toFixed(2)}px) rotateX(${(5 - now.y * 14).toFixed(2)}deg) rotateY(${(turn + now.x * 20).toFixed(2)}deg)`;
-    frame = requestAnimationFrame(tick);
-  };
-  const observer = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    cancelAnimationFrame(frame);
-    if (visible) frame = requestAnimationFrame(tick);
-  });
-
-  observer.observe(target);
-  if (canHover) window.addEventListener('pointermove', onMove, { passive: true });
-  return () => {
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-    window.removeEventListener('pointermove', onMove);
-    target.style.removeProperty('transform');
-  };
 }
 
 export interface PanelParts {

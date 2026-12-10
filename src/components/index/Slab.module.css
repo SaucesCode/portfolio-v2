@@ -12,6 +12,12 @@
 .stage {
   position: relative;
   aspect-ratio: 16 / 10;
+}
+
+/* The slab's own 3D space, and the layer that fades and slides when the face glides (motion.ts). */
+.glide {
+  position: absolute;
+  inset: 0;
   perspective: 1800px;
 }
 
@@ -22,27 +28,29 @@
   transform-style: preserve-3d;
 }
 
-/* A resting turn toward the text, so the slab reads as an object, not a picture. */
+/*
+ * One slight, steady turn, so the slab reads as an object rather than a picture and its face can be
+ * read and clicked; it never floats. It faces the text: the edge nearest the text is set back. When
+ * the slab crosses to the other side of the page the turn mirrors, in step with the crossing.
+ */
 .tilt {
-  transform: rotateX(5deg) rotateY(-14deg);
+  transform: rotateX(4deg) rotateY(-6deg);
+  transition: transform 450ms var(--ease-in-out);
 }
 
 .tilt[data-facing='right'] {
-  transform: rotateX(5deg) rotateY(14deg);
+  transform: rotateX(4deg) rotateY(6deg);
 }
 
-/* Held still so its face can be read and clicked, but still turned enough to show its edge. */
-.still .tilt {
-  transform: rotateX(2deg) rotateY(-5deg);
-  transition: transform 300ms var(--ease-out);
-}
-
-.still .tilt[data-facing='right'] {
-  transform: rotateX(2deg) rotateY(5deg);
+/* Phones: the card stays across the top, so it keeps one turn whatever the section. */
+@media (max-width: 51.24rem) {
+  .tilt[data-facing='right'] {
+    transform: rotateX(4deg) rotateY(-6deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .still .tilt {
+  .tilt {
     transition: none;
   }
 }
@@ -55,6 +63,12 @@
   background: color-mix(in srgb, var(--index-ink) 10%, var(--index-bg));
   backface-visibility: hidden;
   transform: translateZ(calc(var(--depth) / 2));
+}
+
+/* A picture that has just loaded can be drawn on a layer of its own, which does not inherit the
+   face's hidden back: the new picture on the turned-away face then flashed through, mirrored. */
+.face * {
+  backface-visibility: hidden;
 }
 
 .back {
