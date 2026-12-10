@@ -33,12 +33,10 @@
   transform: translateX(0.25rem);
 }
 
-/* The interactive pieces need the whole screen, and the site's own colours. The element in the selector
-   outranks the shared side panel's width, whichever stylesheet loads last. */
+/* The interactive pieces need the whole screen, in the study's colours (the panel takes the active
+   line's). The element in the selector outranks the shared side panel's width, whichever stylesheet
+   loads last. */
 dialog.dialog {
-  --panel-bg: var(--wall);
-  --panel-ink: var(--ink);
-
   width: 100%;
 }
 

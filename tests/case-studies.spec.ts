@@ -459,6 +459,13 @@ test.describe('Case studies: Try it', () => {
     await expect(study(page, featuredSoftware.title)).toBeVisible();
   });
 
+  test('the pieces open in the study’s own colours', async ({ page }) => {
+    const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+    const dialog = await openTryIt(page, 'rowszeins-delight', /Record a sale/);
+    await expect(dialog).toHaveCSS('background-color', rgb(featuredSoftware.index.bg));
+    await expect(dialog).toHaveCSS('color', rgb(featuredSoftware.index.ink));
+  });
+
   test('the slab, moved aside, leaves the pointer to the study under its old place', async ({ page, isMobile }) => {
     test.skip(isMobile, 'The slab sits beside the study from tablet width.');
     for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
