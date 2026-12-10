@@ -125,7 +125,7 @@ export const projects: Project[] = [
     slabBack: { src: '/work/sentinel-fs/slab-back.jpg', width: 1440, height: 900 },
     builtWith: 'Electron 33, React 18 and TypeScript 5.6, built with Vite 5 and Tailwind CSS 3',
     caseStudy: '/work/sentinel-fs',
-    caseStudyDates: { published: '2026-12-09', updated: '2026-12-09' },
+    caseStudyDates: { published: '2026-12-09', updated: '2026-12-10' },
   },
   {
     slug: 'rowszeins-delight',
@@ -147,7 +147,7 @@ export const projects: Project[] = [
     poster: rowszeinScreen('recipes'),
     builtWith: 'React, TypeScript and Vite; Django REST Framework; PostgreSQL',
     caseStudy: '/work/rowszeins-delight',
-    caseStudyDates: { published: '2026-11-11', updated: '2026-11-16' },
+    caseStudyDates: { published: '2026-11-11', updated: '2026-12-10' },
     walkthrough: [
       {
         shot: rowszeinScreen('dashboard'),
@@ -231,7 +231,7 @@ export const projects: Project[] = [
     slabBack: { src: '/work/siameal-snap/slab-back.jpg', width: 2880, height: 1800 },
     builtWith: 'React Native with Expo SDK 57, Expo Router, NativeWind and Zustand; Supabase with edge functions in Deno; Gemini and OpenAI models',
     caseStudy: '/work/siameal-snap',
-    caseStudyDates: { published: '2026-12-09', updated: '2026-12-09' },
+    caseStudyDates: { published: '2026-12-09', updated: '2026-12-10' },
   },
   {
     slug: 'thread-and-form',
@@ -250,7 +250,7 @@ export const projects: Project[] = [
     captures: captures('thread-and-form', 7458, 15318),
     builtWith: 'WordPress block theme with theme.json v3, PHP, Tailwind CSS v4 and plain JavaScript',
     caseStudy: '/work/thread-and-form',
-    caseStudyDates: { published: '2026-11-11', updated: '2026-11-16' },
+    caseStudyDates: { published: '2026-11-11', updated: '2026-12-10' },
   },
   {
     slug: 'quickaid',
@@ -268,7 +268,7 @@ export const projects: Project[] = [
     links: [{ href: 'https://quick-aid-geomappingv1.vercel.app/', label: 'Visit the public site' }, github('QuickAid-Geomapping')],
     builtWith: 'React 19, Leaflet, TanStack Query and Recharts; Django REST Framework; PostgreSQL',
     caseStudy: '/work/quickaid',
-    caseStudyDates: { published: '2026-11-16', updated: '2026-11-16' },
+    caseStudyDates: { published: '2026-11-16', updated: '2026-12-10' },
     poster: desktopPoster('quickaid'),
   },
   {
@@ -286,7 +286,7 @@ export const projects: Project[] = [
     poster: desktopPoster('this-site'),
     builtWith: 'Next.js 16, React 19 and TypeScript; Upstash Redis, Gemini and Resend; hosted on Vercel',
     caseStudy: '/work/this-site',
-    caseStudyDates: { published: '2026-11-17', updated: '2026-11-17' },
+    caseStudyDates: { published: '2026-11-17', updated: '2026-12-10' },
   },
   {
     slug: 'kinetix-athletics',

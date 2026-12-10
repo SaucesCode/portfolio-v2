@@ -114,6 +114,8 @@ test.describe('Case studies: their own addresses', () => {
       expect(xml).toContain(`${project.caseStudy}</loc>
 <lastmod>${project.caseStudyDates.updated}`);
     }
+    const newest = caseStudies.map((p) => p.caseStudyDates.updated).sort().at(-1);
+    expect(xml).toMatch(new RegExp(`/</loc>\\s*<lastmod>${newest}`));
   });
 
   test('llms.txt maps the site in plain text for language models', async ({ request }) => {
