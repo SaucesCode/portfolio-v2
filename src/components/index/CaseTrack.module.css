@@ -18,6 +18,8 @@
   flex: 1;
   min-height: 0;
   overflow: clip;
+  /* Sideways swipes are read as turning a chapter (CaseTrack); the page still pans up and down and zooms. */
+  touch-action: pan-y pinch-zoom;
 }
 
 .rail {
@@ -193,15 +195,24 @@
 }
 
 .bar {
+  container: bar / inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.375rem;
   padding-top: 1rem;
 }
 
-.counter {
+/* The chapter count and the arrows that step through the chapters, at the bar's far end. */
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
   margin-left: auto;
+}
+
+.counter {
+  padding-inline: 0.5rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
@@ -209,12 +220,88 @@
   letter-spacing: 0.08em;
 }
 
+/* Square and ruled like the site's Close, unlike the filled pills that leave the study. */
+.step {
+  display: inline-flex;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+
+.step:hover:not(:disabled) {
+  background: var(--index-ink);
+  color: var(--index-bg);
+}
+
+.step:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The first chapter's hint: the way on, said in words on the button that takes it, filled to be seen. */
+.step[data-hint] {
+  padding-inline: 0.875rem;
+  background: var(--index-ink);
+  color: var(--index-bg);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* While the hint is up it says there is more to the right; the count returns once the reader moves,
+   and the bar keeps to one row on laptop screens either way. */
+.steps:has([data-hint]) .counter {
+  display: none;
+}
+
+.arrow {
+  display: inline-block;
+  font-size: 1rem;
+  animation: nudge 1.1s var(--ease-in-out) 0.8s 3;
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateX(0.3rem);
+  }
+}
+
+/* Where the bar is narrow the next study is named to screen readers only, so the bar keeps to a row. */
+@container bar (max-width: 33rem) {
+  .nextTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .pill {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
   gap: 0.375rem;
-  padding: 0 1.125rem;
+  padding: 0 0.875rem;
   border: 0;
   border-radius: 999px;
   background: var(--index-ink);
@@ -268,9 +355,18 @@
     font-size: clamp(1.375rem, 2vw, 2rem);
   }
 
+  .lede {
+    font-size: 1rem;
+  }
+
   .facts {
     margin-top: 1rem;
     gap: 0.5rem 1.25rem;
+    font-size: 0.8125rem;
+  }
+
+  .links {
+    margin-top: 0.75rem;
   }
 
   .proof {
@@ -292,6 +388,7 @@
 
   .viewport {
     overflow: visible;
+    touch-action: auto;
   }
 
   .rail {
@@ -302,6 +399,10 @@
 
   .chapter {
     padding-right: 0;
+  }
+
+  .step {
+    display: none;
   }
 
   .bar {
@@ -329,9 +430,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pill {
+  .pill,
+  .step {
     transition: none;
   }
+
+  .arrow {
+    animation: none;
+  }
+}
+
+/* Stacked chapters (phones, no JavaScript) are read by scrolling down: no arrows. */
+:global(html:not([data-js])) .step {
+  display: none;
 }
 
 /* Thread & Form's colour tokens: a chip and its value. */

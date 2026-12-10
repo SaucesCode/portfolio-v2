@@ -228,7 +228,7 @@ test.describe('Case studies: opened in place', () => {
   test('Next opens the following case study in its place', async ({ page }) => {
     const [first, second] = caseStudies;
     await page.goto(first.caseStudy);
-    await page.getByRole('button', { name: `Next: ${second.title}` }).click();
+    await page.getByRole('button', { name: `Next study: ${second.title}` }).click();
     await expect(page).toHaveURL(new RegExp(`${second.caseStudy}$`));
     await expect(study(page, second.title)).toBeVisible();
     await expect(counter(page)).toHaveText(/^01 \/ /);
@@ -293,6 +293,84 @@ test.describe('Case studies: opened in place', () => {
         expect(cut, `${project.title} at ${width}x${height}`).toEqual([]);
       }
     }
+  });
+});
+
+test.describe('Case studies: reading sideways', () => {
+  test.skip(({ isMobile }) => isMobile, 'Chapters slide sideways from tablet width.');
+  const bar = (page: Page) => page.locator('[data-case] [data-bar]');
+  const prev = (page: Page) => bar(page).getByRole('button', { name: /^Previous chapter/ });
+  // On the first chapter, until the reader moves, the next-chapter button carries the hint.
+  const next = (page: Page) => bar(page).getByRole('button', { name: /Next chapter/ });
+  const hint = (page: Page) => bar(page).locator('[data-hint]');
+
+  test('the chapters answer the first stretch of scroll, without a dead stop', async ({ page }) => {
+    await page.goto(featuredSoftware.caseStudy!);
+    await page.evaluate(() => {
+      const index = document.getElementById('index')!;
+      const count = index.querySelectorAll('[data-chapter]').length;
+      const stretch = (index.offsetHeight - innerHeight) / (count - 1);
+      scrollTo({ top: index.getBoundingClientRect().top + scrollY + stretch * 0.25, behavior: 'instant' });
+    });
+    await expect
+      .poll(() => page.locator('[data-chapter]').first().locator('..').evaluate((rail) => (rail as HTMLElement).style.transform))
+      .not.toMatch(/^translate3d\(-?0(\.0+)?%/);
+  });
+
+  test('the arrows step a chapter either way, name where they lead, and stop at the ends', async ({ page }) => {
+    await page.goto(featuredSoftware.caseStudy!);
+    const total = await chapters(page).count();
+    await expect(next(page)).toHaveAccessibleName(/Next chapter: In three figures$/);
+    await next(page).click();
+    await expect(counter(page)).toHaveText(`02 / ${pad(total)}`);
+    await expect(chapters(page).nth(1)).toBeInViewport();
+    await expect(prev(page)).toHaveAccessibleName('Previous chapter: At a glance');
+    await prev(page).click();
+    await expect(counter(page)).toHaveText(`01 / ${pad(total)}`);
+    await expect(prev(page)).toBeDisabled();
+    await restOnChapter(page, total - 1);
+    await expect(next(page)).toBeDisabled();
+    for (const button of [prev(page), next(page)]) {
+      const box = (await button.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('the arrow keys step a chapter, but not while typing or in a dialog', async ({ page }) => {
+    await page.goto(featuredSoftware.caseStudy!);
+    // The keys are read once the page's script has opened the study.
+    await expect(page.locator('#index:not([data-case-initial])')).toBeAttached();
+    const total = await chapters(page).count();
+    await page.keyboard.press('ArrowRight');
+    await expect(counter(page)).toHaveText(`02 / ${pad(total)}`);
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter(page)).toHaveText(`01 / ${pad(total)}`);
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'Ask about my work' }).click();
+    await page.getByRole('textbox', { name: 'Your question' }).press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(counter(page)).toHaveText(`01 / ${pad(total)}`);
+  });
+
+  test('a sideways swipe or Shift and the wheel moves the chapters', async ({ page }) => {
+    await page.goto(featuredSoftware.caseStudy!);
+    const total = await chapters(page).count();
+    const box = (await page.locator('[data-case] [data-chapter]').first().boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(box.width / 4, 0);
+    await expect(counter(page)).toHaveText(`02 / ${pad(total)}`);
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(-box.width / 4, 0);
+    await expect(counter(page)).toHaveText(`01 / ${pad(total)}`);
+  });
+
+  test('the first chapter says how to read on, and the hint goes once the reader moves', async ({ page }) => {
+    await page.goto(featuredSoftware.caseStudy!);
+    await expect(hint(page)).toBeVisible();
+    await expect(hint(page)).toHaveText(/Scroll or swipe/);
+    await next(page).click();
+    await expect(hint(page)).toBeHidden();
+    await prev(page).click();
+    await expect(counter(page)).toHaveText(/^01/);
+    await expect(hint(page), 'once moved, it stays gone').toBeHidden();
   });
 });
 

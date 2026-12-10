@@ -25,7 +25,7 @@
 
 /* A case study adds most of a screen of scroll for each chapter after the first. */
 .index[data-case] {
-  height: calc(100svh + (var(--pages) - 1) * 80svh);
+  height: calc(100svh + (var(--pages) - 1) * 60svh);
 }
 
 /* An open case study takes the names' place; until the page's script runs they are not drawn. */
