@@ -20,6 +20,12 @@ type Problem = { state: 'limited'; retryAfterSeconds: number } | { state: 'busy'
 const MAX = 300;
 const suggestions = ['What can you build for my business?', 'How long does a website take?', 'Show me the live demo'];
 
+/** The case study open in the index and the chapter in view, so "this project" means something. */
+function readingNow(): { study: string; chapter: string } | undefined {
+  const track = document.querySelector<HTMLElement>('[data-panel][data-case][data-reading]');
+  return track ? { study: track.dataset.case!, chapter: track.dataset.reading! } : undefined;
+}
+
 function problemText(problem: Problem): string {
   switch (problem.state) {
     case 'limited': {
@@ -97,7 +103,7 @@ export function AskPanel({ triggerClassName, triggerContent }: { triggerClassNam
       const response = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: trimmed, history }),
+        body: JSON.stringify({ question: trimmed, history, context: readingNow() }),
       });
       const body = await response.json();
       if (response.ok) {

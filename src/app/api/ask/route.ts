@@ -1,7 +1,7 @@
 import { askGemini, type Turn } from '@/lib/ask/gemini';
 import { checkLimits } from '@/lib/ask/limits';
 import { logAsk, type AskLog } from '@/lib/ask/log';
-import { systemPrompt } from '@/lib/ask/prompt';
+import { isReading, systemPrompt, type Reading } from '@/lib/ask/prompt';
 import { storeFromEnv } from '@/lib/ask/store';
 import { isAllowedOrigin } from '@/lib/ask/origin';
 import { visitorIp } from '@/lib/request';
@@ -14,11 +14,11 @@ const MAX_QUESTION = 300;
 const MAX_TURNS = 4;
 const MAX_TURN_TEXT = 1200;
 
-type Parsed = { ok: true; question: string; history: Turn[] } | { ok: false; field: string; message: string };
+type Parsed = { ok: true; question: string; history: Turn[]; reading?: Reading } | { ok: false; field: string; message: string };
 
 function parse(body: unknown): Parsed {
   if (!body || typeof body !== 'object') return { ok: false, field: 'question', message: 'Send a question.' };
-  const { question, history } = body as { question?: unknown; history?: unknown };
+  const { question, history, context } = body as { question?: unknown; history?: unknown; context?: unknown };
   if (typeof question !== 'string' || !question.trim()) return { ok: false, field: 'question', message: 'Type a question first.' };
   if (question.trim().length > MAX_QUESTION) {
     return { ok: false, field: 'question', message: `Keep it to ${MAX_QUESTION} characters.` };
@@ -34,7 +34,8 @@ function parse(body: unknown): Parsed {
     if (role === 'user' && text.trim().length > MAX_QUESTION) return { ok: false, field: 'history', message: 'The conversation could not be read.' };
     valid.push({ role: expected, text: expected === 'model' ? text.slice(0, MAX_TURN_TEXT) : text });
   }
-  return { ok: true, question: question.trim(), history: valid };
+  if (context !== undefined && !isReading(context)) return { ok: false, field: 'context', message: 'The page being read could not be read.' };
+  return { ok: true, question: question.trim(), history: valid, reading: context === undefined ? undefined : { study: context.study, chapter: context.chapter } };
 }
 
 export async function POST(request: Request) {
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const result = await askGemini(systemPrompt(getBaseUrl()), parsed.history, parsed.question);
+    const result = await askGemini(systemPrompt(getBaseUrl(), parsed.reading), parsed.history, parsed.question);
     if (!result.ok) return reply(503, { state: result.state }, result.state, 0, {}, result.detail);
     return reply(200, { answer: result.answer, actions: result.actions }, 'answered', result.tokens);
   } catch (error) {

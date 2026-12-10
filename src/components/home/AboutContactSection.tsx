@@ -20,10 +20,7 @@ export function AboutContactSection() {
           </h2>
           <div data-line-details className={lines.details}>
             <p className="max-w-[38ch] text-[clamp(1.1875rem,1.1rem+0.4vw,1.375rem)] leading-snug text-pretty">
-              I like building software that’s actually useful to someone. What I enjoy most is the building itself:
-              watching a project go from a plan to something real, piece by piece, until the moment it works. That
-              moment, when a sale goes through, a page loads properly on a phone, or the numbers add up, is the part I
-              never get tired of.
+              {site.about}
             </p>
             <p data-availability className="flex items-center gap-2.5 text-[0.9375rem] text-graphite">
               <span aria-hidden className="size-2 shrink-0 rounded-full bg-signal" />

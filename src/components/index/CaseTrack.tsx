@@ -258,7 +258,7 @@ export const CaseTrack = forwardRef<HTMLButtonElement, Props>(function CaseTrack
   }, [pages, last]);
 
   return (
-    <section role="region" aria-labelledby={titleId} className={styles.track} data-panel data-case={project.slug} style={{ '--pages': pages.length } as CSSProperties}>
+    <section role="region" aria-labelledby={titleId} className={styles.track} data-panel data-case={project.slug} data-reading={pages[active].id} style={{ '--pages': pages.length } as CSSProperties}>
       <div className={styles.viewport}>
         <div ref={railRef} className={styles.rail}>
           {pages.map((page, i) => (
