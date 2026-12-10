@@ -28,14 +28,29 @@
   will-change: transform;
 }
 
+/*
+ * A chapter sits in the middle of its space when it fits. When it does not (a short or scaled
+ * screen) it starts at its top and scrolls within itself, and scrolling on past its end moves the
+ * page on to the next chapter. The auto margins centre it without ever pushing it past the top,
+ * which justify-content: center would do, cutting the title off out of reach.
+ */
 .chapter {
   display: flex;
   flex: 0 0 100%;
   flex-direction: column;
-  justify-content: center;
   min-width: 0;
   padding-right: 2rem;
-  overflow: clip;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+}
+
+.chapter > :first-child {
+  margin-top: auto;
+}
+
+.chapter > :last-child {
+  margin-bottom: auto;
 }
 
 .title {
@@ -86,12 +101,12 @@
   margin-top: 0.875rem;
 }
 
-.body > ul:not([class]) {
+.body > ul:not([class], [data-routes], [data-swatches]) {
   display: grid;
   gap: 0.75rem;
 }
 
-.body > ul:not([class]) > li {
+.body > ul:not([class], [data-routes], [data-swatches]) > li {
   padding-top: 0.75rem;
   border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
 }
@@ -113,6 +128,20 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 0.75rem;
+  /* A last resort for a folder path wider than its column: it has no spaces to break at. */
+  overflow-wrap: anywhere;
+}
+
+/* On a phone the sites take the whole line, and the arrow and folder sit under them. */
+@media (max-width: 30rem) {
+  .body [data-routes] li {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+  }
+
+  .body [data-routes] li > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .kicker {
@@ -343,11 +372,11 @@
     margin-top: 0.625rem;
   }
 
-  .body > ul:not([class]) {
+  .body > ul:not([class], [data-routes], [data-swatches]) {
     gap: 0.5rem;
   }
 
-  .body > ul:not([class]) > li {
+  .body > ul:not([class], [data-routes], [data-swatches]) > li {
     padding-top: 0.5rem;
   }
 
@@ -399,6 +428,7 @@
 
   .chapter {
     padding-right: 0;
+    overflow: visible;
   }
 
   .step {
@@ -427,6 +457,10 @@
   flex-direction: column;
   gap: 3.5rem;
   height: auto;
+}
+
+:global(html:not([data-js])) .chapter {
+  overflow: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {

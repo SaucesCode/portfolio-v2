@@ -285,13 +285,43 @@ test.describe('Case studies: opened in place', () => {
     await context.close();
   });
 
-  test('the study fits short laptop and tablet screens without cutting off a chapter', async ({ page }) => {
+  /** Each chapter's content against the chapter's box: how far it reaches past the top and past the bottom. */
+  const spill = (page: Page) =>
+    chapters(page).evaluateAll((els) =>
+      els.map((ch) => {
+        const box = ch.getBoundingClientRect();
+        const kids = [...ch.children].filter((k) => (k as HTMLElement).offsetParent !== null).map((k) => k.getBoundingClientRect());
+        const top = Math.min(...kids.map((r) => r.top));
+        const bottom = Math.max(...kids.map((r) => r.bottom));
+        const scrolls = getComputedStyle(ch).overflowY === 'auto' && ch.scrollHeight > ch.clientHeight;
+        return { id: (ch as HTMLElement).dataset.chapter, above: Math.round(box.top - top), below: Math.round(bottom - box.bottom), scrolls };
+      }),
+    );
+
+  // A chapter too tall for a short or scaled screen starts at its top and scrolls within itself; it is
+  // never centred past both edges, which cut the title off with no way to reach it.
+  test('on any screen, no chapter is cut off: one too tall starts at the top and scrolls', async ({ page }) => {
     test.skip(isStacked(page), 'Wide screens only.');
-    for (const [width, height] of [[1280, 720], [1024, 768], [1440, 900]]) {
+    for (const [width, height] of [[1024, 600], [1280, 600], [1366, 650], [1500, 820]]) {
       await page.setViewportSize({ width, height });
       for (const project of caseStudies) {
         await page.goto(project.caseStudy);
-        const cut = await chapters(page).evaluateAll((els) => els.filter((e) => e.scrollHeight - e.clientHeight > 2).map((e) => (e as HTMLElement).dataset.chapter));
+        for (const ch of await spill(page)) {
+          expect(ch.above, `${project.title} ${ch.id} at ${width}x${height}: cut off above`).toBeLessThanOrEqual(1);
+          if (ch.below > 1) expect(ch.scrolls, `${project.title} ${ch.id} at ${width}x${height}: cut off below`).toBe(true);
+        }
+      }
+    }
+  });
+
+  test('the study fits common laptop and tablet screens without a chapter needing to scroll', async ({ page }) => {
+    test.skip(isStacked(page), 'Wide screens only.');
+    // 1500x820 is a 1920x1080 screen at 125% scaling, under the browser's toolbars.
+    for (const [width, height] of [[1280, 720], [1024, 768], [1440, 900], [1500, 820], [1745, 820]]) {
+      await page.setViewportSize({ width, height });
+      for (const project of caseStudies) {
+        await page.goto(project.caseStudy);
+        const cut = (await spill(page)).filter((ch) => ch.above > 1 || ch.below > 1).map((ch) => ch.id);
         expect(cut, `${project.title} at ${width}x${height}`).toEqual([]);
       }
     }
