@@ -71,6 +71,7 @@ function Face({ face, side, visible, preload, grown }: { face: SlabFace; side: S
         alt={face.alt}
         sizes={grown ? openSizes : sizes}
         preload={preload}
+        fetchPriority={preload ? 'high' : undefined}
         className={styles.image}
       />
     </div>
@@ -85,7 +86,6 @@ function imageReady(img: HTMLImageElement | null | undefined): Promise<void> {
 
 interface Props {
   target: SlabTarget;
-  preload?: boolean;
   className?: string;
   /** Shown under the slab; the turn-over button sits beside it. */
   children?: ReactNode;
@@ -101,9 +101,11 @@ interface Props {
  * slab turns half a revolution to it; targets that arrive mid-turn wait, and only the latest is
  * shown when the turn lands. With reduced motion the faces cross-fade instead.
  */
-export function Slab({ target, preload, className, children, turn, quiet, facing = 'left' }: Props) {
+export function Slab({ target, className, children, turn, quiet, facing = 'left' }: Props) {
   const [sides, setSides] = useState<Record<Side, SlabTarget>>({ front: target, back: target });
   const [visible, setVisible] = useState<Side>('front');
+  // The picture shown first is the largest thing on the first screen: it is asked for early and first.
+  const [firstKey] = useState(target.key);
   const spinRef = useRef<HTMLDivElement>(null);
   const glideRef = useRef<HTMLDivElement>(null);
   // `turning`: the visitor pressed Turn over, the one change that turns the slab over rather than gliding.
@@ -148,7 +150,7 @@ export function Slab({ target, preload, className, children, turn, quiet, facing
           <div ref={glideRef} className={styles.glide}>
           <div className={styles.tilt} data-tilt data-facing={facing}>
             <div ref={spinRef} className={styles.spin} data-spin>
-              <Face face={sides.front.face} side="front" visible={visible === 'front'} preload={preload} grown={quiet} />
+              <Face face={sides.front.face} side="front" visible={visible === 'front'} preload={sides.front.key === firstKey} grown={quiet} />
               <Face face={sides.back.face} side="back" visible={visible === 'back'} grown={quiet} />
               <span className={cn(styles.edge, styles.top)} />
               <span className={cn(styles.edge, styles.bottom)} />

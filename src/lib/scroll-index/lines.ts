@@ -1,3 +1,4 @@
+import type { CaseContent } from '@/cases/types';
 import { projects, type Project, type Shot } from '@/data/projects';
 import { phases } from '@/data/terms';
 import { services } from '@/data/services';
@@ -63,6 +64,17 @@ export function indexLine(project: Project): Line {
     order: projects.indexOf(project),
     palette: project.index,
     face: { kind: 'project', slug: project.slug },
+  };
+}
+
+/** While a case study is read, its line is the chapter: the page keeps its colours, the slab shows the chapter's picture. */
+export function chapterLine(project: Project, chapter: number, face: CaseContent['hero']): Line {
+  return {
+    key: `case:${project.slug}:${chapter}`,
+    section: 'index',
+    order: projects.indexOf(project) + chapter / 100,
+    palette: project.index,
+    face: { kind: 'shot', slug: project.slug, shot: face.shot, alt: face.alt, fit: face.fit },
   };
 }
 

@@ -22,7 +22,7 @@ export function AboutContactSection() {
             <p className="max-w-[38ch] text-[clamp(1.1875rem,1.1rem+0.4vw,1.375rem)] leading-snug text-pretty">
               {site.about}
             </p>
-            <p data-availability className="flex items-center gap-2.5 text-[0.9375rem] text-graphite">
+            <p data-availability className="flex items-center gap-2.5 text-[0.9375rem]">
               <span aria-hidden className="size-2 shrink-0 rounded-full bg-signal" />
               {site.availability}
             </p>

@@ -535,6 +535,62 @@ test.describe('Case studies: Try it', () => {
   });
 });
 
+// The slab's first picture is the largest thing on the first screen: the page as sent must already
+// show the open study's own picture, and ask for it first, rather than the first project's.
+test('a study’s address sends its own picture on the slab, asked for first', async ({ request }) => {
+  for (const project of caseStudies) {
+    const html = await (await request.get(project.caseStudy)).text();
+    // Each study's pictures are kept under /work/<slug>/.
+    const hero = encodeURIComponent(`/work/${project.slug}/`);
+    const preloads = [...html.matchAll(/<link rel="preload" as="image"[^>]*>/g)].map((m) => m[0]);
+    expect(preloads.some((link) => link.includes(hero)), `${project.title}: its picture is preloaded`).toBe(true);
+    const slab = /<img[^>]*class="Slab_image[^"]*"[^>]*>/.exec(html)![0];
+    expect(slab, `${project.title}: the slab shows its picture`).toContain(hero);
+    expect(slab, `${project.title}: the picture is urgent`).toMatch(/fetchPriority="high"/i);
+  }
+});
+
+// Every study's Try it pieces (live demos, traces, viewers) are code no one needs until they open
+// one: a page downloads a piece's code only when its dialog opens, not with the page.
+test.describe('Case studies: Try it pieces load when opened', () => {
+  /** Collects the text of every script the page downloads. */
+  const scripts = (page: Page) => {
+    const bodies: Promise<string>[] = [];
+    page.on('response', (response) => {
+      if (response.request().resourceType() === 'script') bodies.push(response.text().catch(() => ''));
+    });
+    return async () => (await Promise.all(bodies)).join('\n');
+  };
+
+  test('the homepage downloads none of them', async ({ page }) => {
+    const loaded = scripts(page);
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    const code = await loaded();
+    expect(code.length).toBeGreaterThan(0);
+    for (const marker of ['Locked for update', 'Geocoding confidence']) expect(code.includes(marker), `${marker} is in the homepage's scripts`).toBe(false);
+  });
+
+  test('a study downloads its piece when the piece is opened', async ({ page }) => {
+    const loaded = scripts(page);
+    const dialog = await openTryIt(page, 'rowszeins-delight', /One sale, traced/);
+    await expect(dialog).toContainText('Locked for update');
+    expect((await loaded()).includes('Locked for update'), 'the sale trace’s code was downloaded').toBe(true);
+  });
+
+  test('a piece that cannot download says so, and the page carries on', async ({ page, request }) => {
+    const html = await (await request.get('/work/rowszeins-delight')).text();
+    const initial = new Set([...html.matchAll(/\/_next\/static\/chunks\/[^"']+\.js/g)].map((m) => m[0]));
+    await page.route('**/_next/static/chunks/**', (route) =>
+      initial.has(new URL(route.request().url()).pathname) ? route.continue() : route.abort(),
+    );
+    const dialog = await openTryIt(page, 'rowszeins-delight', /One sale, traced/);
+    await expect(dialog.getByRole('status')).toHaveText(/couldn’t load/i);
+    await expect(page.getByText(/Application error/i)).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+});
+
 test.describe('Rowszein’s Delight: the sale trace', () => {
   test('every step is readable as text, with its tables and its test', async ({ page }) => {
     const dialog = await openTryIt(page, 'rowszeins-delight', /One sale, traced/);

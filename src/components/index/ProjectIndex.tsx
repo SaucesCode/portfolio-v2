@@ -4,9 +4,9 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { CaseContent } from '@/cases/types';
-import { caseStudies, projects, type Project } from '@/data/projects';
+import { caseStudies, projects } from '@/data/projects';
 import { activeAfterFilter, dialCounts, sideOf, visibleProjects, type DialFilter } from '@/lib/project-index';
-import { indexLine, type Line } from '@/lib/scroll-index/lines';
+import { chapterLine, indexLine } from '@/lib/scroll-index/lines';
 import { bandMargin, usePublishIndex } from '../home/ActiveLine';
 import { CaseTrack, casePages } from './CaseTrack';
 import { Dial } from './Dial';
@@ -21,17 +21,6 @@ const phoneQuery = '(max-width: 819.98px)';
 
 /** The slug in a case study's address, /work/<slug>. */
 const caseInPath = (path: string) => /^\/work\/([^/]+)\/?$/.exec(path)?.[1] ?? null;
-
-/** While a case study is read, its line is the chapter: the page keeps its colours, the slab shows the chapter's picture. */
-function chapterLine(project: Project, chapter: number, face: CaseContent['hero']): Line {
-  return {
-    key: `case:${project.slug}:${chapter}`,
-    section: 'index',
-    order: projects.indexOf(project) + chapter / 100,
-    palette: project.index,
-    face: { kind: 'shot', slug: project.slug, shot: face.shot, alt: face.alt, fit: face.fit },
-  };
-}
 
 interface Props {
   /** Every case study, opened in place beside the slab. */

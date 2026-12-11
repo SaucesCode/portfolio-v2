@@ -1,4 +1,4 @@
-import { GeoTrace } from '@/components/case/GeoTrace';
+import { GeoTrace } from '@/components/case/TryItPieces';
 import { getCaseStudy } from '@/data/projects';
 import { allBarangays, municipalities, outliers } from '@/lib/quickaid-geo';
 import type { CaseContent, CaseMeta } from './types';

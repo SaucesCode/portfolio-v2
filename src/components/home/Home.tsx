@@ -13,6 +13,7 @@ import { site } from '@/data/site';
 import { terms } from '@/data/terms';
 import { getContributions, type Contributions } from '@/lib/github/contributions';
 import { jsonLdScript } from '@/lib/case-study';
+import { chapterLine } from '@/lib/scroll-index/lines';
 import { getBaseUrl } from '@/lib/seo';
 
 const baseUrl = getBaseUrl();
@@ -88,10 +89,12 @@ interface Props {
 export async function Home({ openCase, caseJsonLd }: Props) {
   const contributions = await loadContributions();
   const github = { node: <GithubFace data={contributions} />, label: githubFaceLabel(contributions) };
+  const study = openCase ? projects.find((p) => p.slug === openCase) : undefined;
+  const opening = study && caseContents[study.slug] ? chapterLine(study, 0, caseContents[study.slug].hero) : undefined;
   return (
     <>
       <SkipLink />
-      <ActiveLineProvider faces={{ github }} nav={<SiteNav onHome />}>
+      <ActiveLineProvider faces={{ github }} nav={<SiteNav onHome />} initialLine={opening}>
         <ProjectIndex cases={caseContents} initialCase={openCase} />
         <ServicesSection />
         <ProcessSection />

@@ -1,5 +1,4 @@
-import { ApplicationWalkthrough } from '@/components/ApplicationWalkthrough';
-import { SaleTrace } from '@/components/case/SaleTrace';
+import { ApplicationWalkthrough, SaleTrace } from '@/components/case/TryItPieces';
 import { RowszeinLiveDemo } from '@/components/live/RowszeinLiveDemo';
 import { getCaseStudy, rowszeinScreen } from '@/data/projects';
 import type { CaseContent, CaseMeta, ChapterFace } from './types';

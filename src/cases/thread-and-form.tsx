@@ -1,4 +1,4 @@
-import { FullLengthViewer } from '@/components/FullLengthViewer';
+import { FullLengthViewer } from '@/components/case/TryItPieces';
 import { ThreadAndFormLiveDemo } from '@/components/live/ThreadAndFormLiveDemo';
 import { getCaseStudy } from '@/data/projects';
 import { fontSizes, frontPage, palette, patterns, spacing, templateParts, templates } from '@/data/thread-and-form';

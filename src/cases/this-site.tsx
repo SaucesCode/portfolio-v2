@@ -1,5 +1,5 @@
 import { AskButton } from '@/components/case/AskButton';
-import { QuestionTrace } from '@/components/case/QuestionTrace';
+import { QuestionTrace } from '@/components/case/TryItPieces';
 import { getCaseStudy } from '@/data/projects';
 import type { CaseContent, CaseMeta } from './types';
 

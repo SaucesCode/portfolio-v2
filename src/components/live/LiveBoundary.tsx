@@ -2,8 +2,11 @@
 
 import { Component, type ReactNode } from 'react';
 
-/** If a demo's code cannot load (for example on a dropped connection), the screenshot simply stays. */
-export class LiveBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+/**
+ * If code cannot load (for example on a dropped connection), what was there stays: a demo's
+ * screenshot, or the `fallback` given.
+ */
+export class LiveBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -11,6 +14,6 @@ export class LiveBoundary extends Component<{ children: ReactNode }, { failed: b
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? (this.props.fallback ?? null) : this.props.children;
   }
 }

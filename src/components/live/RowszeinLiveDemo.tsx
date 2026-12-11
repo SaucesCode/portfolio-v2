@@ -9,7 +9,6 @@ import { DataLayer, DesignLayer, LogicLayer } from '../stack/RowszeinLayers';
 import { StackToggle } from '../stack/StackToggle';
 import { usePeek } from '../stack/usePeek';
 import { LiveFrame } from './LiveFrame';
-import { PhoneDemo } from './PhoneDemo';
 import { SaleControls } from './SaleControls';
 import { useIdleMount } from './useIdleMount';
 import { useRowszeinDemo } from './useRowszeinDemo';
@@ -18,6 +17,8 @@ import styles from './RowszeinLiveDemo.module.css';
 
 // The live dashboard is its own chunk, fetched only once the browser is idle.
 const SoftwareLayer = dynamic(() => import('./LiveLayers').then((m) => m.SoftwareLayer), { ssr: false });
+// The phone view carries its own dashboard; it is shown only once the live layer is ready.
+const PhoneDemo = dynamic(() => import('./PhoneDemo').then((m) => m.PhoneDemo), { ssr: false });
 
 const shot = featuredSoftware.walkthrough?.[0].shot ?? featuredSoftware.poster;
 

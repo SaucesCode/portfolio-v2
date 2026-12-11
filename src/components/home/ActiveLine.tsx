@@ -97,8 +97,12 @@ function nearestLine(main: HTMLElement, current: string | null): string | null {
  * the slab, in its own layer over the page, shows the line's face. The site navigation (`nav`) sits
  * before the main element but inside the provider, so it can wear the line's ink.
  */
-export function ActiveLineProvider({ children, faces, nav }: { children: ReactNode; faces: PageFaces; nav: ReactNode }) {
-  const [index, setIndex] = useState<IndexState>({ line: indexLine(projects[0]), open: false, atBand: true });
+/**
+ * `initialLine`: a case study's own address opens with its first chapter, so the page as sent
+ * already carries the study's colours and picture instead of the first project's.
+ */
+export function ActiveLineProvider({ children, faces, nav, initialLine }: { children: ReactNode; faces: PageFaces; nav: ReactNode; initialLine?: Line }) {
+  const [index, setIndex] = useState<IndexState>({ line: initialLine ?? indexLine(projects[0]), open: Boolean(initialLine), atBand: true });
   const [bandKey, setBandKey] = useState<string | null>(null);
   const [turnedFor, setTurnedFor] = useState<string | null>(null);
   const [contactFocus, setContactFocus] = useState<Need | null>(null);

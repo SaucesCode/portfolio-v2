@@ -84,7 +84,6 @@ export function HomeStage() {
         <Slab
           className={styles.slab}
           target={shown.target}
-          preload={line.key === `project:${projects[0].slug}`}
           quiet={indexOpen}
           facing={slabSide[line.section] === 'left' ? 'right' : 'left'}
           turn={shown.turnLabel ? { label: shown.turnLabel, pressed: turned, onTurn: () => setTurned(!turned) } : undefined}
